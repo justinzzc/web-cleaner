@@ -141,6 +141,26 @@ class ContentCleaner {
         await this.applyAllRules();
       }
     }
+    
+    // 处理白名单变化
+    if (changes.whitelist) {
+      try {
+        const response = await this.sendMessage({ type: 'GET_WHITELIST' });
+        if (response.success && response.data.includes(this.domain)) {
+          // 当前域名被添加到白名单，恢复所有元素
+          this.log(`Domain ${this.domain} added to whitelist, restoring elements`);
+          this.stopCleaning();
+          this.restoreElements();
+        } else if (this.isEnabled) {
+          // 当前域名从白名单移除，重新应用规则
+          this.log(`Domain ${this.domain} removed from whitelist, applying rules`);
+          await this.loadRules();
+          await this.applyAllRules();
+        }
+      } catch (error) {
+        this.error('Failed to handle whitelist change:', error);
+      }
+    }
   }
 
   // 开始清理
@@ -213,6 +233,17 @@ class ContentCleaner {
   // 应用所有规则
   async applyAllRules() {
     if (!this.isEnabled || this.rules.length === 0) return;
+    
+    // 检查当前域名是否在白名单中
+    try {
+      const response = await this.sendMessage({ type: 'GET_WHITELIST' });
+      if (response.success && response.data.includes(this.domain)) {
+        this.log(`Domain ${this.domain} is in whitelist, skipping rules application`);
+        return;
+      }
+    } catch (error) {
+      this.error('Failed to check whitelist:', error);
+    }
     
     let totalProcessed = 0;
     

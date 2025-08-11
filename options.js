@@ -88,7 +88,7 @@ class OptionsManager {
     });
     
     // 规则表格事件委托
-    document.getElementById('rules-tbody').addEventListener('click', (e) => {
+    document.getElementById('rules-tbody').addEventListener('click', async (e) => {
       const button = e.target.closest('button[data-action]');
       if (!button) return;
       
@@ -97,7 +97,7 @@ class OptionsManager {
       
       switch (action) {
         case 'toggle':
-          this.toggleRule(ruleId);
+          await this.toggleRule(ruleId);
           break;
         case 'edit':
           this.editRule(ruleId);
@@ -106,7 +106,7 @@ class OptionsManager {
           this.deleteRule(ruleId);
           break;
         case 'copy':
-          this.copyRule(ruleId);
+          await this.copyRule(ruleId);
           break;
       }
     });
@@ -554,7 +554,7 @@ class OptionsManager {
   }
 
   // 复制规则
-  copyRule(ruleId) {
+  async copyRule(ruleId) {
     const rule = this.data.rules.find(r => r.id === ruleId);
     if (!rule) return;
     
@@ -576,9 +576,13 @@ class OptionsManager {
       copiedRule.selectors = rule.selectors.map(selector => ({ ...selector }));
     }
     
-    // 设置为当前编辑的规则并打开模态框
-    this.currentEditingRule = null; // 确保是新增模式
-    this.openRuleModal(copiedRule);
+    // 直接添加到规则列表并保存
+    this.data.rules.push(copiedRule);
+    await this.saveData();
+    this.renderRulesTable();
+    
+    // 显示成功提示
+    alert(`规则 "${copiedRule.name}" 复制成功！`);
   }
 
   // HTML转义

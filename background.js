@@ -176,6 +176,11 @@ class BackgroundManager {
           sendResponse({ success: true, data: tabInfo });
           break;
 
+        case 'GET_WHITELIST':
+          const whitelist = await this.getWhitelist();
+          sendResponse({ success: true, data: whitelist });
+          break;
+
         case 'UPDATE_STATS':
           await this.updateStats(message.stats);
           sendResponse({ success: true });
