@@ -79,6 +79,14 @@ class PopupManager {
         this.openOptionsPage();
       });
     }
+
+    // 网站图标加载失败处理
+    const siteFavicon = document.getElementById('site-favicon');
+    if (siteFavicon) {
+      siteFavicon.addEventListener('error', () => {
+        siteFavicon.style.display = 'none';
+      });
+    }
   }
 
   // 更新UI界面
