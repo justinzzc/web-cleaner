@@ -262,4 +262,262 @@ class OptionsManager {
     this.currentEditingRule = this.data.rules.find(r => r.id === ruleId);
     if (this.currentEditingRule) {
       document.getElementById('confirm-message').textContent = 
-        `确定要删除规则
+        `确定要删除规则 "${this.currentEditingRule.name}" 吗？`;
+      document.getElementById('confirm-modal').style.display = 'flex';
+    }
+  }
+
+  // 打开规则编辑模态框
+  openRuleModal(rule = null) {
+    this.currentEditingRule = rule;
+    const modal = document.getElementById('rule-modal');
+    const title = document.getElementById('modal-title');
+    const form = document.getElementById('rule-form');
+    
+    if (rule) {
+      title.textContent = '编辑规则';
+      document.getElementById('rule-name').value = rule.name;
+      document.getElementById('rule-description').value = rule.description || '';
+      document.getElementById('rule-domain').value = rule.website?.domain || '';
+      document.getElementById('rule-url-pattern').value = rule.website?.urlPattern || '';
+      
+      // 清空现有选择器
+      const container = document.getElementById('selectors-container');
+      container.innerHTML = '';
+      
+      // 添加现有选择器
+      if (rule.selectors && rule.selectors.length > 0) {
+        rule.selectors.forEach(selector => {
+          this.addSelectorField(selector.cssSelector, selector.action);
+        });
+      } else {
+        this.addSelectorField();
+      }
+    } else {
+      title.textContent = '添加规则';
+      form.reset();
+      const container = document.getElementById('selectors-container');
+      container.innerHTML = '';
+      this.addSelectorField();
+    }
+    
+    modal.style.display = 'flex';
+  }
+
+  // 关闭规则编辑模态框
+  closeRuleModal() {
+    document.getElementById('rule-modal').style.display = 'none';
+    this.currentEditingRule = null;
+  }
+
+  // 保存规则
+  async saveRule(e) {
+    e.preventDefault();
+    
+    const name = document.getElementById('rule-name').value.trim();
+    const description = document.getElementById('rule-description').value.trim();
+    const domain = document.getElementById('rule-domain').value.trim();
+    const urlPattern = document.getElementById('rule-url-pattern').value.trim();
+    
+    if (!name || !domain) {
+      alert('请填写规则名称和域名');
+      return;
+    }
+    
+    // 收集选择器
+    const selectorInputs = document.querySelectorAll('.selector-group');
+    const selectors = [];
+    
+    selectorInputs.forEach(group => {
+      const cssSelector = group.querySelector('.selector-input').value.trim();
+      const action = group.querySelector('.action-select').value;
+      
+      if (cssSelector) {
+        selectors.push({ cssSelector, action });
+      }
+    });
+    
+    if (selectors.length === 0) {
+      alert('请至少添加一个选择器');
+      return;
+    }
+    
+    const rule = {
+      id: this.currentEditingRule?.id || 'custom-' + Date.now(),
+      name,
+      description,
+      enabled: true,
+      type: 'custom',
+      website: {
+        domain,
+        urlPattern: urlPattern || `*://${domain}/*`
+      },
+      selectors,
+      createdAt: this.currentEditingRule?.createdAt || Date.now(),
+      updatedAt: Date.now()
+    };
+    
+    if (this.currentEditingRule) {
+      // 编辑现有规则
+      const index = this.data.rules.findIndex(r => r.id === this.currentEditingRule.id);
+      if (index !== -1) {
+        this.data.rules[index] = rule;
+      }
+    } else {
+      // 添加新规则
+      this.data.rules.push(rule);
+    }
+    
+    await this.saveData();
+    this.renderRulesTable();
+    this.closeRuleModal();
+  }
+
+  // 添加选择器字段
+  addSelectorField(cssSelector = '', action = 'remove') {
+    const container = document.getElementById('selectors-container');
+    const selectorGroup = document.createElement('div');
+    selectorGroup.className = 'selector-group';
+    
+    selectorGroup.innerHTML = `
+      <input type="text" class="selector-input" placeholder="例如：.adsbygoogle" value="${this.escapeHtml(cssSelector)}">
+      <select class="action-select">
+        <option value="remove" ${action === 'remove' ? 'selected' : ''}>移除</option>
+        <option value="hide" ${action === 'hide' ? 'selected' : ''}>隐藏</option>
+      </select>
+      <button type="button" class="remove-selector-btn" onclick="this.parentElement.remove()">&times;</button>
+    `;
+    
+    container.appendChild(selectorGroup);
+  }
+
+  // 添加白名单域名
+  async addWhitelistDomain() {
+    const input = document.getElementById('whitelist-domain');
+    const domain = input.value.trim();
+    
+    if (!domain) {
+      alert('请输入域名');
+      return;
+    }
+    
+    if (this.data.whitelist.includes(domain)) {
+      alert('该域名已在白名单中');
+      return;
+    }
+    
+    this.data.whitelist.push(domain);
+    await this.saveData();
+    this.renderWhitelistTable();
+    input.value = '';
+  }
+
+  // 移除白名单域名
+  async removeWhitelistDomain(domain) {
+    const index = this.data.whitelist.indexOf(domain);
+    if (index !== -1) {
+      this.data.whitelist.splice(index, 1);
+      await this.saveData();
+      this.renderWhitelistTable();
+    }
+  }
+
+  // 更新设置
+  async updateSetting(key, value) {
+    this.data.settings[key] = value;
+    await this.saveData();
+  }
+
+  // 导出配置
+  exportConfig() {
+    const config = {
+      rules: this.data.rules.filter(rule => rule.type === 'custom'),
+      whitelist: this.data.whitelist,
+      settings: this.data.settings,
+      exportTime: new Date().toISOString()
+    };
+    
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `website-cleaner-config-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // 导入配置
+  async importConfig(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    try {
+      const text = await file.text();
+      const config = JSON.parse(text);
+      
+      if (config.rules && Array.isArray(config.rules)) {
+        // 合并自定义规则
+        const customRules = config.rules.filter(rule => rule.type === 'custom');
+        customRules.forEach(rule => {
+          rule.id = 'imported-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+          rule.updatedAt = Date.now();
+        });
+        this.data.rules = [...this.data.rules, ...customRules];
+      }
+      
+      if (config.whitelist && Array.isArray(config.whitelist)) {
+        // 合并白名单
+        config.whitelist.forEach(domain => {
+          if (!this.data.whitelist.includes(domain)) {
+            this.data.whitelist.push(domain);
+          }
+        });
+      }
+      
+      if (config.settings && typeof config.settings === 'object') {
+        this.data.settings = { ...this.data.settings, ...config.settings };
+      }
+      
+      await this.saveData();
+      this.renderAllTabs();
+      alert('配置导入成功！');
+    } catch (error) {
+      console.error('导入配置失败:', error);
+      alert('导入配置失败，请检查文件格式');
+    }
+    
+    e.target.value = '';
+  }
+
+  // 关闭确认模态框
+  closeConfirmModal() {
+    document.getElementById('confirm-modal').style.display = 'none';
+    this.currentEditingRule = null;
+  }
+
+  // 确认删除
+  async confirmDelete() {
+    if (this.currentEditingRule) {
+      const index = this.data.rules.findIndex(r => r.id === this.currentEditingRule.id);
+      if (index !== -1) {
+        this.data.rules.splice(index, 1);
+        await this.saveData();
+        this.renderRulesTable();
+      }
+    }
+    this.closeConfirmModal();
+  }
+
+  // HTML转义
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+}
+
+// 初始化选项管理器
+let optionsManager;
+document.addEventListener('DOMContentLoaded', () => {
+  optionsManager = new OptionsManager();
+})
