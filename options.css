@@ -674,21 +674,27 @@ input:checked + .toggle-slider:before {
 /* 选择器编辑器 */
 .selector-item {
   display: flex;
+  flex-direction: row;
   gap: 12px;
   margin-bottom: 16px;
-  align-items: stretch;
-  padding: 16px;
+  padding: 4px;
   background-color: #f8f9fa;
   border-radius: 8px;
   border: 1px solid #e9ecef;
 }
 
 .selector-input {
-  flex: 2;
+  width: 100%;
   margin: 0;
 }
 
-.action-select {
+.selector-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.selector-controls .action-select {
   flex: 1;
   min-width: 120px;
   margin: 0;
@@ -779,13 +785,7 @@ input:checked + .toggle-slider:before {
   }
   
   .selector-item {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .selector-input,
-  .action-select {
-    flex: none;
+    /* 垂直布局已经是默认样式，无需额外设置 */
   }
 }
 

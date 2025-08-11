@@ -421,19 +421,21 @@ class OptionsManager {
   // 添加选择器字段
   addSelectorField(cssSelector = '', action = 'remove') {
     const container = document.getElementById('selectors-container');
-    const selectorGroup = document.createElement('div');
-    selectorGroup.className = 'selector-group';
+    const selectorItem = document.createElement('div');
+    selectorItem.className = 'selector-item';
     
-    selectorGroup.innerHTML = `
+    selectorItem.innerHTML = `
       <input type="text" class="selector-input" placeholder="例如：.adsbygoogle" value="${this.escapeHtml(cssSelector)}">
-      <select class="action-select">
-        <option value="remove" ${action === 'remove' ? 'selected' : ''}>移除</option>
-        <option value="hide" ${action === 'hide' ? 'selected' : ''}>隐藏</option>
-      </select>
-      <button type="button" class="remove-selector-btn" data-action="remove-selector">&times;</button>
+      <div class="selector-controls">
+        <select class="action-select">
+          <option value="remove" ${action === 'remove' ? 'selected' : ''}>移除</option>
+          <option value="hide" ${action === 'hide' ? 'selected' : ''}>隐藏</option>
+        </select>
+        <button type="button" class="remove-selector-btn" data-action="remove-selector">&times;</button>
+      </div>
     `;
     
-    container.appendChild(selectorGroup);
+    container.appendChild(selectorItem);
   }
 
   // 添加白名单域名

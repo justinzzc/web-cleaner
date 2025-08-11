@@ -247,11 +247,13 @@
             <div id="selectors-container">
               <div class="selector-item">
                 <input type="text" class="selector-input" placeholder="例如：.adsbygoogle">
-                <select class="action-select">
-                  <option value="remove">移除</option>
-                  <option value="hide">隐藏</option>
-                </select>
-                <button type="button" class="remove-selector-btn">×</button>
+                <div class="selector-controls">
+                  <select class="action-select">
+                    <option value="remove">移除</option>
+                    <option value="hide">隐藏</option>
+                  </select>
+                  <button type="button" class="remove-selector-btn">×</button>
+                </div>
               </div>
             </div>
             <button type="button" id="add-selector-btn" class="btn btn-secondary btn-sm">添加选择器</button>
