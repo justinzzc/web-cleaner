@@ -80,6 +80,14 @@ class PopupManager {
       });
     }
 
+    // 元素选择器
+    const elementPickerBtn = document.getElementById('element-picker');
+    if (elementPickerBtn) {
+      elementPickerBtn.addEventListener('click', () => {
+        this.startElementPicker();
+      });
+    }
+
     // 网站图标加载失败处理
     const siteFavicon = document.getElementById('site-favicon');
     if (siteFavicon) {
@@ -336,6 +344,82 @@ class PopupManager {
     } catch (error) {
       return false;
     }
+  }
+
+  // 启动元素选择器
+  async startElementPicker() {
+    if (!this.currentTab) {
+      console.error('无法获取当前标签页');
+      return;
+    }
+
+    try {
+      // 更新按钮状态
+      const elementPickerBtn = document.getElementById('element-picker');
+      if (elementPickerBtn) {
+        elementPickerBtn.disabled = true;
+        elementPickerBtn.textContent = '选择中...';
+      }
+
+      // 向content script发送启动元素选择器的消息
+      const response = await chrome.tabs.sendMessage(this.currentTab.id, {
+        type: 'START_ELEMENT_PICKER'
+      });
+
+      if (response && response.success) {
+        // 监听来自content script的消息
+        this.setupElementPickerListener();
+        // 关闭弹窗，让用户可以选择元素
+        window.close();
+      } else {
+        throw new Error('启动元素选择器失败');
+      }
+    } catch (error) {
+      console.error('启动元素选择器失败:', error);
+      // 恢复按钮状态
+      const elementPickerBtn = document.getElementById('element-picker');
+      if (elementPickerBtn) {
+        elementPickerBtn.disabled = false;
+        elementPickerBtn.textContent = '选择页面元素';
+      }
+      alert('启动元素选择器失败，请确保页面已完全加载');
+    }
+  }
+
+  // 设置元素选择器监听器
+  setupElementPickerListener() {
+    // 监听来自content script的元素选择结果
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      if (message.type === 'ELEMENT_SELECTED') {
+        this.handleElementSelected(message.data);
+        sendResponse({ success: true });
+      } else if (message.type === 'ELEMENT_PICKER_CANCELLED') {
+        this.handleElementPickerCancelled();
+        sendResponse({ success: true });
+      }
+    });
+  }
+
+  // 处理元素选择结果
+  async handleElementSelected(data) {
+    const { selector, elementInfo } = data;
+    
+    try {
+      // 打开设置页面并传递选择器信息
+      const optionsUrl = chrome.runtime.getURL('options.html');
+      const newTab = await chrome.tabs.create({ 
+        url: `${optionsUrl}?action=add_selector&selector=${encodeURIComponent(selector)}&domain=${encodeURIComponent(this.extractDomain(this.currentTab.url))}&elementInfo=${encodeURIComponent(JSON.stringify(elementInfo))}` 
+      });
+      
+      console.log('已打开设置页面添加选择器:', selector);
+    } catch (error) {
+      console.error('处理元素选择结果失败:', error);
+    }
+  }
+
+  // 处理元素选择器取消
+  handleElementPickerCancelled() {
+    console.log('元素选择器已取消');
   }
 }
 

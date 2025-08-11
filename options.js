@@ -20,6 +20,9 @@ class OptionsManager {
     this.setupEventListeners();
     this.setupTabNavigation();
     this.renderAllTabs();
+    
+    // 检查URL参数，处理来自元素选择器的数据
+    this.handleUrlParameters();
   }
 
   // 加载数据
@@ -789,6 +792,160 @@ class OptionsManager {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  // 处理URL参数
+  handleUrlParameters() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const selector = urlParams.get('selector');
+    const elementInfo = urlParams.get('elementInfo');
+    const domain = urlParams.get('domain');
+    
+    if (selector && domain) {
+      // 解析元素信息
+      let parsedElementInfo = null;
+      if (elementInfo) {
+        try {
+          parsedElementInfo = JSON.parse(decodeURIComponent(elementInfo));
+        } catch (error) {
+          console.error('解析元素信息失败:', error);
+        }
+      }
+      
+      // 自动创建规则
+      this.createRuleFromElementPicker(selector, domain, parsedElementInfo);
+      
+      // 清除URL参数
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+
+  // 从元素选择器创建规则
+  async createRuleFromElementPicker(selector, domain, elementInfo) {
+    try {
+      // 生成规则名称
+      let ruleName = `自动生成 - ${domain}`;
+      if (elementInfo && elementInfo.tagName) {
+        ruleName += ` (${elementInfo.tagName})`;
+      }
+      
+      // 检查是否已存在相同域名的规则
+      let existingRule = this.data.rules.find(rule => 
+        rule.website && rule.website.domain === domain
+      );
+      
+      if (existingRule) {
+        // 如果存在规则，添加选择器到现有规则
+        if (!existingRule.selectors) {
+          existingRule.selectors = [];
+        }
+        
+        // 检查是否已存在相同的选择器
+        const existingSelector = existingRule.selectors.find(s => s.cssSelector === selector);
+        if (!existingSelector) {
+          const newSelector = {
+            id: 'selector-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+            cssSelector: selector,
+            name: this.generateSelectorName(selector, elementInfo),
+            enabled: true,
+            action: 'remove'
+          };
+          
+          existingRule.selectors.push(newSelector);
+          existingRule.updatedAt = Date.now();
+          
+          await this.saveData();
+          this.renderRulesTable();
+          
+          // 切换到规则标签页并编辑该规则
+          this.switchTab('rules');
+          setTimeout(() => {
+            this.editRule(existingRule.id);
+          }, 100);
+          
+          alert(`选择器已添加到现有规则 "${existingRule.name}" 中！`);
+        } else {
+          alert('该选择器已存在于规则中！');
+        }
+      } else {
+        // 创建新规则
+        const newRule = {
+          id: 'custom-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+          name: ruleName,
+          type: 'custom',
+          enabled: true,
+          website: {
+            domain: domain,
+            url: `*://*.${domain}/*`
+          },
+          selectors: [{
+            id: 'selector-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+            cssSelector: selector,
+            name: this.generateSelectorName(selector, elementInfo),
+            enabled: true,
+            action: 'remove'
+          }],
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        
+        this.data.rules.push(newRule);
+        await this.saveData();
+        this.renderRulesTable();
+        
+        // 切换到规则标签页并编辑新规则
+        this.switchTab('rules');
+        setTimeout(() => {
+          this.editRule(newRule.id);
+        }, 100);
+        
+        alert(`新规则 "${newRule.name}" 创建成功！`);
+      }
+    } catch (error) {
+      console.error('创建规则失败:', error);
+      alert('创建规则失败，请重试！');
+    }
+  }
+
+  // 生成选择器名称
+  generateSelectorName(selector, elementInfo) {
+    if (elementInfo) {
+      const { tagName, id, className, textContent } = elementInfo;
+      
+      // 优先使用ID
+      if (id) {
+        return `${tagName}#${id}`;
+      }
+      
+      // 其次使用类名
+      if (className) {
+        const firstClass = className.split(' ')[0];
+        return `${tagName}.${firstClass}`;
+      }
+      
+      // 使用文本内容（截取前20个字符）
+      if (textContent && textContent.trim()) {
+        const shortText = textContent.trim().substring(0, 20);
+        return `${tagName} (${shortText}${textContent.length > 20 ? '...' : ''})`;
+      }
+      
+      // 只使用标签名
+      return tagName;
+    }
+    
+    // 如果没有元素信息，尝试从选择器中提取
+    if (selector.includes('#')) {
+      const id = selector.split('#')[1].split(/[\s>+~\[\]]/)[0];
+      return `#${id}`;
+    }
+    
+    if (selector.includes('.')) {
+      const className = selector.split('.')[1].split(/[\s>+~\[\]]/)[0];
+      return `.${className}`;
+    }
+    
+    // 默认返回选择器本身（截取前30个字符）
+    return selector.length > 30 ? selector.substring(0, 30) + '...' : selector;
   }
 }
 

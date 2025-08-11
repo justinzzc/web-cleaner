@@ -109,6 +109,11 @@ class ContentCleaner {
           sendResponse({ success: true, data: this.stats });
           break;
 
+        case 'START_ELEMENT_PICKER':
+          this.startElementPicker();
+          sendResponse({ success: true });
+          break;
+
         default:
           sendResponse({ success: false, error: 'Unknown message type' });
       }
@@ -460,7 +465,387 @@ class ContentCleaner {
     console.error('[Website Cleaner Content]', ...args);
   }
 
+  // 启动元素选择器
+  startElementPicker() {
+    if (!this.elementPicker) {
+      this.elementPicker = new ElementPicker();
+    }
+    this.elementPicker.start();
+  }
 
+}
+
+// 元素选择器类
+class ElementPicker {
+  constructor() {
+    this.isActive = false;
+    this.overlay = null;
+    this.tooltip = null;
+    this.currentElement = null;
+    this.originalStyles = new Map();
+    
+    // 绑定事件处理函数的this上下文
+    this.handleMouseMove = this.handleMouseMove.bind(this);
+    this.handleMouseClick = this.handleMouseClick.bind(this);
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.handleScroll = this.handleScroll.bind(this);
+  }
+
+  // 启动元素选择器
+  start() {
+    if (this.isActive) return;
+    
+    this.isActive = true;
+    this.createOverlay();
+    this.createTooltip();
+    this.addEventListeners();
+    
+    // 显示提示信息
+    this.showInstructions();
+  }
+
+  // 停止元素选择器
+  stop() {
+    if (!this.isActive) return;
+    
+    this.isActive = false;
+    this.removeEventListeners();
+    this.removeOverlay();
+    this.removeTooltip();
+    this.restoreElementStyles();
+    this.hideInstructions();
+  }
+
+  // 创建覆盖层
+  createOverlay() {
+    this.overlay = document.createElement('div');
+    this.overlay.id = 'element-picker-overlay';
+    this.overlay.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 123, 255, 0.1);
+      z-index: 999999;
+      pointer-events: none;
+      border: 2px solid #007bff;
+      box-sizing: border-box;
+      display: none;
+    `;
+    document.body.appendChild(this.overlay);
+  }
+
+  // 创建提示框
+  createTooltip() {
+    this.tooltip = document.createElement('div');
+    this.tooltip.id = 'element-picker-tooltip';
+    this.tooltip.style.cssText = `
+      position: fixed;
+      background: #333;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: monospace;
+      z-index: 1000000;
+      pointer-events: none;
+      max-width: 300px;
+      word-break: break-all;
+      display: none;
+    `;
+    document.body.appendChild(this.tooltip);
+  }
+
+  // 显示操作说明
+  showInstructions() {
+    const instructions = document.createElement('div');
+    instructions.id = 'element-picker-instructions';
+    instructions.style.cssText = `
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #333;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      z-index: 1000001;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    `;
+    instructions.innerHTML = `
+      <div style="text-align: center;">
+        <div style="margin-bottom: 8px; font-weight: bold;">🎯 元素选择模式</div>
+        <div style="font-size: 12px; opacity: 0.9;">
+          移动鼠标选择元素，点击确认 • 按 ESC 取消
+        </div>
+      </div>
+    `;
+    document.body.appendChild(instructions);
+    
+    // 3秒后自动隐藏说明
+    setTimeout(() => {
+      if (instructions.parentNode) {
+        instructions.remove();
+      }
+    }, 3000);
+  }
+
+  // 隐藏操作说明
+  hideInstructions() {
+    const instructions = document.getElementById('element-picker-instructions');
+    if (instructions) {
+      instructions.remove();
+    }
+  }
+
+  // 添加事件监听器
+  addEventListeners() {
+    document.addEventListener('mousemove', this.handleMouseMove, true);
+    document.addEventListener('click', this.handleMouseClick, true);
+    document.addEventListener('keydown', this.handleKeyDown, true);
+    document.addEventListener('scroll', this.handleScroll, true);
+  }
+
+  // 移除事件监听器
+  removeEventListeners() {
+    document.removeEventListener('mousemove', this.handleMouseMove, true);
+    document.removeEventListener('click', this.handleMouseClick, true);
+    document.removeEventListener('keydown', this.handleKeyDown, true);
+    document.removeEventListener('scroll', this.handleScroll, true);
+  }
+
+  // 处理鼠标移动
+  handleMouseMove(event) {
+    if (!this.isActive) return;
+    
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    if (element && element !== this.currentElement) {
+      this.highlightElement(element);
+      this.updateTooltip(element, event.clientX, event.clientY);
+    }
+  }
+
+  // 处理鼠标点击
+  handleMouseClick(event) {
+    if (!this.isActive) return;
+    
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (this.currentElement) {
+      this.selectElement(this.currentElement);
+    }
+  }
+
+  // 处理键盘事件
+  handleKeyDown(event) {
+    if (!this.isActive) return;
+    
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancel();
+    }
+  }
+
+  // 处理滚动事件
+  handleScroll(event) {
+    if (!this.isActive) return;
+    
+    // 滚动时隐藏提示框
+    if (this.tooltip) {
+      this.tooltip.style.display = 'none';
+    }
+  }
+
+  // 高亮元素
+  highlightElement(element) {
+    // 恢复之前元素的样式
+    this.restoreElementStyles();
+    
+    this.currentElement = element;
+    
+    // 保存原始样式
+    this.originalStyles.set(element, {
+      outline: element.style.outline,
+      backgroundColor: element.style.backgroundColor
+    });
+    
+    // 应用高亮样式
+    element.style.outline = '2px solid #007bff';
+    element.style.backgroundColor = 'rgba(0, 123, 255, 0.1)';
+    
+    // 更新覆盖层位置
+    this.updateOverlayPosition(element);
+  }
+
+  // 更新覆盖层位置
+  updateOverlayPosition(element) {
+    if (!this.overlay) return;
+    
+    const rect = element.getBoundingClientRect();
+    this.overlay.style.display = 'block';
+    this.overlay.style.top = rect.top + 'px';
+    this.overlay.style.left = rect.left + 'px';
+    this.overlay.style.width = rect.width + 'px';
+    this.overlay.style.height = rect.height + 'px';
+  }
+
+  // 更新提示框
+  updateTooltip(element, x, y) {
+    if (!this.tooltip) return;
+    
+    const selector = this.generateSelector(element);
+    const tagName = element.tagName.toLowerCase();
+    const className = element.className ? `.${element.className.split(' ').join('.')}` : '';
+    const id = element.id ? `#${element.id}` : '';
+    
+    this.tooltip.innerHTML = `
+      <div style="margin-bottom: 4px; font-weight: bold;">${tagName}${id}${className}</div>
+      <div style="font-size: 10px; opacity: 0.8;">CSS选择器: ${selector}</div>
+    `;
+    
+    // 定位提示框
+    this.tooltip.style.display = 'block';
+    this.tooltip.style.left = (x + 10) + 'px';
+    this.tooltip.style.top = (y - 40) + 'px';
+    
+    // 确保提示框不超出视口
+    const tooltipRect = this.tooltip.getBoundingClientRect();
+    if (tooltipRect.right > window.innerWidth) {
+      this.tooltip.style.left = (x - tooltipRect.width - 10) + 'px';
+    }
+    if (tooltipRect.top < 0) {
+      this.tooltip.style.top = (y + 20) + 'px';
+    }
+  }
+
+  // 选择元素
+  selectElement(element) {
+    const selector = this.generateSelector(element);
+    const elementInfo = this.getElementInfo(element);
+    
+    // 发送选择结果到popup
+    chrome.runtime.sendMessage({
+      type: 'ELEMENT_SELECTED',
+      data: {
+        selector: selector,
+        elementInfo: elementInfo
+      }
+    });
+    
+    this.stop();
+  }
+
+  // 取消选择
+  cancel() {
+    chrome.runtime.sendMessage({
+      type: 'ELEMENT_PICKER_CANCELLED'
+    });
+    
+    this.stop();
+  }
+
+  // 生成CSS选择器
+  generateSelector(element) {
+    // 优先使用ID
+    if (element.id) {
+      return `#${element.id}`;
+    }
+    
+    // 使用类名组合
+    if (element.className && typeof element.className === 'string') {
+      const classes = element.className.trim().split(/\s+/).filter(cls => cls.length > 0);
+      if (classes.length > 0) {
+        const classSelector = `.${classes.join('.')}`;
+        // 检查选择器的唯一性
+        if (document.querySelectorAll(classSelector).length === 1) {
+          return classSelector;
+        }
+      }
+    }
+    
+    // 使用标签名 + 属性组合
+    const tagName = element.tagName.toLowerCase();
+    let selector = tagName;
+    
+    // 添加有意义的属性
+    const meaningfulAttrs = ['data-id', 'data-testid', 'data-cy', 'role', 'aria-label'];
+    for (const attr of meaningfulAttrs) {
+      const value = element.getAttribute(attr);
+      if (value) {
+        selector += `[${attr}="${value}"]`;
+        if (document.querySelectorAll(selector).length === 1) {
+          return selector;
+        }
+      }
+    }
+    
+    // 使用nth-child
+    const parent = element.parentElement;
+    if (parent) {
+      const siblings = Array.from(parent.children).filter(child => child.tagName === element.tagName);
+      const index = siblings.indexOf(element) + 1;
+      if (siblings.length > 1) {
+        selector += `:nth-child(${index})`;
+      }
+    }
+    
+    return selector;
+  }
+
+  // 获取元素信息
+  getElementInfo(element) {
+    return {
+      tagName: element.tagName.toLowerCase(),
+      id: element.id || '',
+      className: element.className || '',
+      textContent: element.textContent ? element.textContent.substring(0, 100) : '',
+      attributes: this.getElementAttributes(element),
+      position: element.getBoundingClientRect()
+    };
+  }
+
+  // 获取元素属性
+  getElementAttributes(element) {
+    const attrs = {};
+    for (const attr of element.attributes) {
+      attrs[attr.name] = attr.value;
+    }
+    return attrs;
+  }
+
+  // 恢复元素样式
+  restoreElementStyles() {
+    this.originalStyles.forEach((styles, element) => {
+      if (element && element.style) {
+        element.style.outline = styles.outline;
+        element.style.backgroundColor = styles.backgroundColor;
+      }
+    });
+    this.originalStyles.clear();
+  }
+
+  // 移除覆盖层
+  removeOverlay() {
+    if (this.overlay && this.overlay.parentNode) {
+      this.overlay.parentNode.removeChild(this.overlay);
+      this.overlay = null;
+    }
+  }
+
+  // 移除提示框
+  removeTooltip() {
+    if (this.tooltip && this.tooltip.parentNode) {
+      this.tooltip.parentNode.removeChild(this.tooltip);
+      this.tooltip = null;
+    }
+  }
 }
 
 // 创建清理器实例
