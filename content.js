@@ -267,6 +267,12 @@ class ContentCleaner {
     
     try {
       for (const selector of rule.selectors) {
+        // 检查选择器是否启用
+        if (selector.enabled === false) {
+          this.debug(`Skipping disabled selector: ${selector.cssSelector}`);
+          continue;
+        }
+        
         const elements = document.querySelectorAll(selector.cssSelector);
         
         elements.forEach(element => {

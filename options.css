@@ -198,6 +198,23 @@ body {
   font-size: 12px;
 }
 
+.btn-xs {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 4px;
+}
+
+.btn-success {
+  background-color: #4caf50;
+  color: white;
+  border: 1px solid #4caf50;
+}
+
+.btn-success:hover {
+  background-color: #45a049;
+  border-color: #45a049;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -672,19 +689,97 @@ input:checked + .toggle-slider:before {
 }
 
 /* 选择器编辑器 */
+.selector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.selector-header label {
+  margin-bottom: 0;
+  font-weight: 600;
+  color: #333;
+  font-size: 14px;
+}
+
+.selector-batch-controls {
+  display: flex;
+  gap: 8px;
+}
+
 .selector-item {
   display: flex;
   flex-direction: row;
   gap: 12px;
   margin-bottom: 16px;
-  padding: 4px;
+  padding: 16px;
   background-color: #f8f9fa;
   border-radius: 8px;
   border: 1px solid #e9ecef;
+  transition: all 0.2s ease;
+}
+
+.selector-item.disabled {
+  opacity: 0.6;
+  background-color: #f1f3f4;
+}
+
+.selector-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.selector-toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.selector-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.selector-toggle .toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.3s;
+  border-radius: 12px;
+}
+
+.selector-toggle .toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.selector-toggle input:checked + .toggle-slider {
+  background-color: #4A90E2;
+}
+
+.selector-toggle input:checked + .toggle-slider:before {
+  transform: translateX(20px);
 }
 
 .selector-input {
-  width: 100%;
+  flex: 1;
   margin: 0;
 }
 

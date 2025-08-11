@@ -243,7 +243,13 @@
           </div>
           
           <div class="form-group">
-            <label>CSS选择器</label>
+            <div class="selector-header">
+              <label>CSS选择器</label>
+              <div class="selector-batch-controls">
+                <button type="button" id="enable-all-selectors" class="btn btn-xs btn-success">全部启用</button>
+                <button type="button" id="disable-all-selectors" class="btn btn-xs btn-secondary">全部禁用</button>
+              </div>
+            </div>
             <div id="selectors-container">
               <div class="selector-item">
                 <input type="text" class="selector-input" placeholder="例如：.adsbygoogle">

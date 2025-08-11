@@ -29,6 +29,24 @@ class OptionsManager {
       this.data.rules = result.rules || [];
       this.data.whitelist = result.whitelist || [];
       this.data.settings = { ...this.data.settings, ...(result.settings || {}) };
+      
+      // 向后兼容性处理：为现有选择器添加默认enabled状态
+      let needsSave = false;
+      this.data.rules.forEach(rule => {
+        if (rule.selectors && Array.isArray(rule.selectors)) {
+          rule.selectors.forEach(selector => {
+            if (selector.enabled === undefined) {
+              selector.enabled = true;
+              needsSave = true;
+            }
+          });
+        }
+      });
+      
+      // 如果有更新，保存数据
+      if (needsSave) {
+        await this.saveData();
+      }
     } catch (error) {
       console.error('加载数据失败:', error);
     }
@@ -125,8 +143,19 @@ class OptionsManager {
       const button = e.target.closest('button[data-action="remove-selector"]');
       if (!button) return;
       
-      button.parentElement.remove();
+      button.closest('.selector-item').remove();
     });
+    
+    // 选择器开关事件委托
+    document.getElementById('selectors-container').addEventListener('change', (e) => {
+      if (e.target.classList.contains('selector-enabled')) {
+        this.handleSelectorToggle(e.target);
+      }
+    });
+    
+    // 批量操作按钮
+    document.getElementById('enable-all-selectors').addEventListener('click', () => this.enableAllSelectors());
+    document.getElementById('disable-all-selectors').addEventListener('click', () => this.disableAllSelectors());
   }
 
   // 设置标签页导航
@@ -333,7 +362,7 @@ class OptionsManager {
       // 添加现有选择器
       if (rule.selectors && rule.selectors.length > 0) {
         rule.selectors.forEach(selector => {
-          this.addSelectorField(selector.cssSelector, selector.action);
+          this.addSelectorField(selector.cssSelector, selector.action, selector.enabled !== false);
         });
       } else {
         this.addSelectorField();
@@ -370,15 +399,17 @@ class OptionsManager {
     }
     
     // 收集选择器
-    const selectorInputs = document.querySelectorAll('.selector-group');
+    const selectorInputs = document.querySelectorAll('.selector-item');
     const selectors = [];
     
-    selectorInputs.forEach(group => {
-      const cssSelector = group.querySelector('.selector-input').value.trim();
-      const action = group.querySelector('.action-select').value;
+    selectorInputs.forEach(item => {
+      const cssSelector = item.querySelector('.selector-input').value.trim();
+      const action = item.querySelector('.action-select').value;
+      const enabledCheckbox = item.querySelector('.selector-enabled');
+      const enabled = enabledCheckbox ? enabledCheckbox.checked : true;
       
       if (cssSelector) {
-        selectors.push({ cssSelector, action });
+        selectors.push({ cssSelector, action, enabled });
       }
     });
     
@@ -419,13 +450,19 @@ class OptionsManager {
   }
 
   // 添加选择器字段
-  addSelectorField(cssSelector = '', action = 'remove') {
+  addSelectorField(cssSelector = '', action = 'remove', enabled = true) {
     const container = document.getElementById('selectors-container');
     const selectorItem = document.createElement('div');
     selectorItem.className = 'selector-item';
     
     selectorItem.innerHTML = `
-      <input type="text" class="selector-input" placeholder="例如：.adsbygoogle" value="${this.escapeHtml(cssSelector)}">
+      <div class="selector-main">
+        <label class="selector-toggle">
+          <input type="checkbox" class="selector-enabled" ${enabled ? 'checked' : ''}>
+          <span class="toggle-slider"></span>
+        </label>
+        <input type="text" class="selector-input" placeholder="例如：.adsbygoogle" value="${this.escapeHtml(cssSelector)}">
+      </div>
       <div class="selector-controls">
         <select class="action-select">
           <option value="remove" ${action === 'remove' ? 'selected' : ''}>移除</option>
@@ -473,6 +510,16 @@ class OptionsManager {
   async updateSetting(key, value) {
     this.data.settings[key] = value;
     await this.saveData();
+  }
+
+  // 处理选择器开关切换
+  handleSelectorToggle(checkbox) {
+    const selectorItem = checkbox.closest('.selector-item');
+    if (checkbox.checked) {
+      selectorItem.classList.remove('disabled');
+    } else {
+      selectorItem.classList.add('disabled');
+    }
   }
 
   // 导出配置
@@ -585,6 +632,28 @@ class OptionsManager {
     
     // 显示成功提示
     alert(`规则 "${copiedRule.name}" 复制成功！`);
+  }
+
+  // 全部启用选择器
+  enableAllSelectors() {
+    const checkboxes = document.querySelectorAll('#selectors-container .selector-enabled');
+    checkboxes.forEach(checkbox => {
+      if (!checkbox.checked) {
+        checkbox.checked = true;
+        this.handleSelectorToggle(checkbox);
+      }
+    });
+  }
+
+  // 全部禁用选择器
+  disableAllSelectors() {
+    const checkboxes = document.querySelectorAll('#selectors-container .selector-enabled');
+    checkboxes.forEach(checkbox => {
+      if (checkbox.checked) {
+        checkbox.checked = false;
+        this.handleSelectorToggle(checkbox);
+      }
+    });
   }
 
   // HTML转义
