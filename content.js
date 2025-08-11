@@ -14,10 +14,8 @@ class ContentCleaner {
     this.processedElements = new WeakSet();
     this.domain = this.extractDomain(window.location.href);
     
-    // 元素状态记录
-    this.removedElements = new Map(); // 记录被移除的元素
-    this.hiddenElements = new Set(); // 记录被隐藏的元素
-    this.originalStates = new WeakMap(); // 记录元素原始状态
+    // 元素状态记录（简化版，不再支持恢复）
+    this.processedElements = new WeakSet(); // 记录已处理的元素
     
     this.init();
   }
@@ -131,7 +129,6 @@ class ContentCleaner {
         await this.applyAllRules();
       } else {
         this.stopCleaning();
-        this.restoreElements();
       }
     }
     
@@ -147,10 +144,9 @@ class ContentCleaner {
       try {
         const response = await this.sendMessage({ type: 'GET_WHITELIST' });
         if (response.success && response.data.includes(this.domain)) {
-          // 当前域名被添加到白名单，恢复所有元素
-          this.log(`Domain ${this.domain} added to whitelist, restoring elements`);
+          // 当前域名被添加到白名单，停止清理
+          this.log(`Domain ${this.domain} added to whitelist, stopping cleaning`);
           this.stopCleaning();
-          this.restoreElements();
         } else if (this.isEnabled) {
           // 当前域名从白名单移除，重新应用规则
           this.log(`Domain ${this.domain} removed from whitelist, applying rules`);
@@ -189,9 +185,6 @@ class ContentCleaner {
       this.observer = null;
       this.log('停止DOM观察');
     }
-    
-    // 恢复所有被处理的元素
-    this.restoreElements();
   }// 设置变化观察器
   setupMutationObserver() {
     if (this.observer) {
@@ -273,29 +266,41 @@ class ContentCleaner {
           continue;
         }
         
-        const elements = document.querySelectorAll(selector.cssSelector);
-        
-        elements.forEach(element => {
-          if (this.processedElements.has(element)) return;
+        try {
+          const elements = document.querySelectorAll(selector.cssSelector);
           
-          switch (selector.action) {
-            case 'remove':
-              this.removeElement(element, rule.name);
-              this.stats.elementsRemoved++;
-              break;
-              
-            case 'hide':
-              this.hideElement(element, rule.name);
-              this.stats.elementsHidden++;
-              break;
-              
-            default:
-              this.log(`Unknown action: ${selector.action}`);
-          }
-          
-          this.processedElements.add(element);
-          processedCount++;
-        });
+          elements.forEach(element => {
+            if (this.processedElements.has(element)) return;
+            
+            switch (selector.action) {
+              case 'remove':
+                this.removeElement(element, rule.name);
+                this.stats.elementsRemoved++;
+                break;
+                
+              case 'hide':
+                this.hideElement(element, rule.name);
+                this.stats.elementsHidden++;
+                break;
+                
+              default:
+                this.log(`Unknown action: ${selector.action}`);
+            }
+            
+            this.processedElements.add(element);
+            processedCount++;
+          });
+        } catch (selectorError) {
+          this.error(`Invalid CSS selector in rule ${rule.name}: ${selector.cssSelector}`, {
+            error: selectorError.message,
+            selector: selector,
+            rule: rule.name,
+            domain: window.location.hostname,
+            url: window.location.href
+          });
+          // 跳过无效的选择器，继续处理其他选择器
+          continue;
+        }
       }
     } catch (error) {
       this.error(`Error applying rule ${rule.name}:`, error);
@@ -308,22 +313,6 @@ class ContentCleaner {
   removeElement(element, ruleName) {
     try {
       if (element && element.parentNode) {
-        // 记录元素的原始状态
-        if (!this.removedElements.has(element)) {
-          const parentInfo = {
-            parent: element.parentNode,
-            nextSibling: element.nextSibling
-          };
-          this.removedElements.set(element, parentInfo);
-          
-          // 记录原始样式
-          this.originalStates.set(element, {
-            display: element.style.display,
-            visibility: element.style.visibility,
-            opacity: element.style.opacity
-          });
-        }
-        
         // 添加标记以便调试
         if (this.settings.debugMode) {
           element.setAttribute('data-cleaner-removed', ruleName);
@@ -350,18 +339,6 @@ class ContentCleaner {
   hideElement(element, ruleName) {
     try {
       if (element) {
-        // 记录元素的原始状态
-        if (!this.hiddenElements.has(element)) {
-          this.hiddenElements.add(element);
-          
-          // 记录原始样式
-          this.originalStates.set(element, {
-            display: element.style.display,
-            visibility: element.style.visibility,
-            opacity: element.style.opacity
-          });
-        }
-        
         // 添加CSS类而不是直接设置style，避免被网站样式覆盖
         element.classList.add('website-cleaner-hidden');
         
@@ -483,55 +460,7 @@ class ContentCleaner {
     console.error('[Website Cleaner Content]', ...args);
   }
 
-  // 恢复所有被处理的元素
-  restoreElements() {
-    this.log('开始恢复元素状态');
-    
-    // 恢复被移除的元素
-    for (const [element, parentInfo] of this.removedElements) {
-      try {
-        if (parentInfo.parent && parentInfo.parent.isConnected) {
-          if (parentInfo.nextSibling && parentInfo.nextSibling.isConnected) {
-            parentInfo.parent.insertBefore(element, parentInfo.nextSibling);
-          } else {
-            parentInfo.parent.appendChild(element);
-          }
-          this.log(`恢复被移除的元素: ${element.tagName}`);
-        }
-      } catch (error) {
-        this.log(`恢复移除元素失败: ${error.message}`, 'error');
-      }
-    }
-    
-    // 恢复被隐藏的元素
-    for (const element of this.hiddenElements) {
-      try {
-        if (element.isConnected) {
-          element.classList.remove('website-cleaner-hidden');
-          // 恢复原始样式
-          const originalState = this.originalStates.get(element);
-          if (originalState && originalState.display !== undefined) {
-            element.style.display = originalState.display;
-          }
-          this.log(`恢复被隐藏的元素: ${element.tagName}`);
-        }
-      } catch (error) {
-        this.log(`恢复隐藏元素失败: ${error.message}`, 'error');
-      }
-    }
-    
-    // 清空记录
-    this.removedElements.clear();
-    this.hiddenElements.clear();
-    this.originalStates = new WeakMap();
-    
-    // 重置统计
-    this.stats.elementsRemoved = 0;
-    this.stats.elementsHidden = 0;
-    this.stats.rulesApplied = 0;
-    
-    this.log('元素状态恢复完成');
-  }
+
 }
 
 // 创建清理器实例

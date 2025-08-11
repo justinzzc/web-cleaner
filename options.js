@@ -43,6 +43,13 @@ class OptionsManager {
         }
       });
       
+      // 数据清理：检查并修复损坏的选择器数据
+      const cleanupResult = this.cleanupInvalidSelectors();
+      if (cleanupResult.hasChanges) {
+        needsSave = true;
+        console.warn(`Cleaned up ${cleanupResult.removedCount} invalid selectors from stored data`);
+      }
+      
       // 如果有更新，保存数据
       if (needsSave) {
         await this.saveData();
@@ -401,6 +408,7 @@ class OptionsManager {
     // 收集选择器
     const selectorInputs = document.querySelectorAll('.selector-item');
     const selectors = [];
+    const invalidSelectors = [];
     
     selectorInputs.forEach(item => {
       const cssSelector = item.querySelector('.selector-input').value.trim();
@@ -409,9 +417,19 @@ class OptionsManager {
       const enabled = enabledCheckbox ? enabledCheckbox.checked : true;
       
       if (cssSelector) {
-        selectors.push({ cssSelector, action, enabled });
+        // 验证CSS选择器语法
+        if (this.validateCSSSelector(cssSelector)) {
+          selectors.push({ cssSelector, action, enabled });
+        } else {
+          invalidSelectors.push(cssSelector);
+        }
       }
     });
+    
+    if (invalidSelectors.length > 0) {
+      alert(`以下选择器语法无效，请检查：\n${invalidSelectors.join('\n')}`);
+      return;
+    }
     
     if (selectors.length === 0) {
       alert('请至少添加一个选择器');
@@ -654,6 +672,53 @@ class OptionsManager {
         this.handleSelectorToggle(checkbox);
       }
     });
+  }
+
+  // 验证CSS选择器语法
+  validateCSSSelector(selector) {
+    try {
+      // 创建一个临时元素来测试选择器
+      const testElement = document.createElement('div');
+      testElement.innerHTML = '<div></div>';
+      testElement.querySelector(selector);
+      return true;
+    } catch (error) {
+      console.error(`Invalid CSS selector: ${selector}`, error);
+      return false;
+    }
+  }
+
+  // 清理无效的选择器数据
+  cleanupInvalidSelectors() {
+    let hasChanges = false;
+    let removedCount = 0;
+    
+    this.data.rules.forEach(rule => {
+      if (rule.selectors && Array.isArray(rule.selectors)) {
+        const originalLength = rule.selectors.length;
+        rule.selectors = rule.selectors.filter(selector => {
+          if (!selector.cssSelector || typeof selector.cssSelector !== 'string') {
+            console.warn(`Removing invalid selector (missing cssSelector):`, selector);
+            removedCount++;
+            return false;
+          }
+          
+          if (!this.validateCSSSelector(selector.cssSelector)) {
+            console.warn(`Removing invalid CSS selector: ${selector.cssSelector}`);
+            removedCount++;
+            return false;
+          }
+          
+          return true;
+        });
+        
+        if (rule.selectors.length !== originalLength) {
+          hasChanges = true;
+        }
+      }
+    });
+    
+    return { hasChanges, removedCount };
   }
 
   // HTML转义

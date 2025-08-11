@@ -248,6 +248,9 @@ class PopupManager {
         type: 'TOGGLE_ENABLED',
         data: { enabled }
       });
+      
+      // 刷新页面以应用更改
+      this.refreshCurrentPage();
     } catch (error) {
       console.error('切换主开关失败:', error);
     }
