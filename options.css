@@ -956,6 +956,16 @@ input:checked + .toggle-slider:before {
   font-style: italic;
 }
 
+.no-enabled-selectors {
+  display: inline-block;
+  padding: 2px 6px;
+  background-color: #fff3cd;
+  color: #856404;
+  border-radius: 3px;
+  font-size: 11px;
+  font-style: italic;
+}
+
 /* 空状态样式 */
 .empty-state {
   text-align: center;

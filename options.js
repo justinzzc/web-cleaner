@@ -247,15 +247,10 @@ class OptionsManager {
         </td>
         <td>
           <div class="selectors-info">
-            <span class="selector-count">${rule.selectors?.length || 0}个</span>
+            <span class="selector-count">${this.getSelectorCountDisplay(rule.selectors)}</span>
             ${rule.selectors && rule.selectors.length > 0 ? `
               <div class="selector-list">
-                ${rule.selectors.slice(0, 3).map(selector => `
-                  <span class="selector-item-preview" title="${this.escapeHtml(selector.cssSelector)}">
-                    ${this.escapeHtml(selector.name || selector.cssSelector)}
-                  </span>
-                `).join('')}
-                ${rule.selectors.length > 3 ? `<span class="more-selectors">+${rule.selectors.length - 3}个</span>` : ''}
+                ${this.getEnabledSelectorsDisplay(rule.selectors)}
               </div>
             ` : ''}
           </div>
@@ -746,6 +741,47 @@ class OptionsManager {
     });
     
     return { hasChanges, removedCount };
+  }
+
+  // 获取选择器数量显示文本（启用数量/总数量）
+  getSelectorCountDisplay(selectors) {
+    if (!selectors || !Array.isArray(selectors) || selectors.length === 0) {
+      return '0/0';
+    }
+    
+    const enabledCount = selectors.filter(selector => selector.enabled !== false).length;
+    const totalCount = selectors.length;
+    
+    return `${enabledCount}/${totalCount}`;
+  }
+
+  // 获取启用的选择器显示内容
+  getEnabledSelectorsDisplay(selectors) {
+    if (!selectors || !Array.isArray(selectors) || selectors.length === 0) {
+      return '';
+    }
+    
+    // 只显示启用的选择器
+    const enabledSelectors = selectors.filter(selector => selector.enabled !== false);
+    
+    if (enabledSelectors.length === 0) {
+      return '<span class="no-enabled-selectors">无启用的选择器</span>';
+    }
+    
+    // 显示前3个启用的选择器
+    const displaySelectors = enabledSelectors.slice(0, 3);
+    const selectorItems = displaySelectors.map(selector => {
+      const displayName = selector.name || selector.cssSelector;
+      return `<span class="selector-item-preview" title="${this.escapeHtml(selector.cssSelector)}">
+        ${this.escapeHtml(displayName)}
+      </span>`;
+    }).join('');
+    
+    // 如果还有更多启用的选择器，显示数量
+    const moreCount = enabledSelectors.length - 3;
+    const moreText = moreCount > 0 ? `<span class="more-selectors">+${moreCount}个</span>` : '';
+    
+    return selectorItems + moreText;
   }
 
   // HTML转义
