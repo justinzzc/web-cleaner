@@ -86,6 +86,47 @@ class OptionsManager {
     document.getElementById('confirm-modal').addEventListener('click', (e) => {
       if (e.target.id === 'confirm-modal') this.closeConfirmModal();
     });
+    
+    // 规则表格事件委托
+    document.getElementById('rules-tbody').addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-action]');
+      if (!button) return;
+      
+      const action = button.dataset.action;
+      const ruleId = button.dataset.ruleId;
+      
+      switch (action) {
+        case 'toggle':
+          this.toggleRule(ruleId);
+          break;
+        case 'edit':
+          this.editRule(ruleId);
+          break;
+        case 'delete':
+          this.deleteRule(ruleId);
+          break;
+        case 'copy':
+          this.copyRule(ruleId);
+          break;
+      }
+    });
+    
+    // 白名单列表事件委托
+    document.getElementById('whitelist-list').addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-action="remove-whitelist"]');
+      if (!button) return;
+      
+      const domain = button.dataset.domain;
+      this.removeWhitelistDomain(domain);
+    });
+    
+    // 选择器容器事件委托
+    document.getElementById('selectors-container').addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-action="remove-selector"]');
+      if (!button) return;
+      
+      button.parentElement.remove();
+    });
   }
 
   // 设置标签页导航
@@ -167,18 +208,18 @@ class OptionsManager {
         <td>
           <div class="action-buttons">
             <button class="action-btn toggle ${rule.enabled ? '' : 'disabled'}" 
-                    onclick="optionsManager.toggleRule('${rule.id}')">
+                    data-action="toggle" data-rule-id="${rule.id}">
               ${rule.enabled ? '禁用' : '启用'}
             </button>
             ${rule.type === 'custom' ? `
-              <button class="action-btn edit" onclick="optionsManager.editRule('${rule.id}')">
+              <button class="action-btn edit" data-action="edit" data-rule-id="${rule.id}">
                 编辑
               </button>
-              <button class="action-btn delete" onclick="optionsManager.deleteRule('${rule.id}')">
+              <button class="action-btn delete" data-action="delete" data-rule-id="${rule.id}">
                 删除
               </button>
             ` : `
-              <button class="action-btn copy" onclick="optionsManager.copyRule('${rule.id}')">
+              <button class="action-btn copy" data-action="copy" data-rule-id="${rule.id}">
                 复制
               </button>
             `}
@@ -211,7 +252,7 @@ class OptionsManager {
     list.innerHTML = this.data.whitelist.map(domain => `
       <li class="whitelist-item">
         <span class="whitelist-domain">${this.escapeHtml(domain)}</span>
-        <button class="remove-whitelist-btn" onclick="optionsManager.removeWhitelistDomain('${domain}')">
+        <button class="remove-whitelist-btn" data-action="remove-whitelist" data-domain="${this.escapeHtml(domain)}">
           移除
         </button>
       </li>
@@ -389,7 +430,7 @@ class OptionsManager {
         <option value="remove" ${action === 'remove' ? 'selected' : ''}>移除</option>
         <option value="hide" ${action === 'hide' ? 'selected' : ''}>隐藏</option>
       </select>
-      <button type="button" class="remove-selector-btn" onclick="this.parentElement.remove()">&times;</button>
+      <button type="button" class="remove-selector-btn" data-action="remove-selector">&times;</button>
     `;
     
     container.appendChild(selectorGroup);

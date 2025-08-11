@@ -182,7 +182,7 @@ class BackgroundManager {
           break;
 
         case 'TOGGLE_ENABLED':
-          await this.toggleEnabled();
+          await this.toggleEnabled(message.data?.enabled);
           const newSettings = await this.getSettings();
           sendResponse({ success: true, data: newSettings });
           break;
@@ -366,10 +366,16 @@ class BackgroundManager {
   }
 
   // 切换启用状态
-  async toggleEnabled() {
+  async toggleEnabled(enabled) {
     try {
       const settings = await this.getSettings();
-      settings.enabled = !settings.enabled;
+      
+      if (enabled !== undefined) {
+        settings.enabled = enabled;
+      } else {
+        settings.enabled = !settings.enabled;
+      }
+      
       await chrome.storage.local.set({ settings });
       
       this.log(`Plugin ${settings.enabled ? 'enabled' : 'disabled'}`);

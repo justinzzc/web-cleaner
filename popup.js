@@ -28,11 +28,12 @@ class PopupManager {
   async loadSettings() {
     try {
       const result = await chrome.storage.local.get(['enabled', 'rules', 'whitelist', 'settings']);
+      const settings = result.settings || {};
       this.settings = {
-        enabled: result.enabled ?? true,
+        enabled: settings.enabled ?? result.enabled ?? true,
         rules: result.rules ?? [],
         whitelist: result.whitelist ?? [],
-        settings: result.settings ?? {}
+        settings: settings
       };
     } catch (error) {
       console.error('加载设置失败:', error);
@@ -183,7 +184,7 @@ class PopupManager {
     try {
       // 向content script请求统计信息
       const response = await chrome.tabs.sendMessage(this.currentTab.id, {
-        action: 'getStats'
+        type: 'GET_STATS'
       });
 
       if (response && response.success) {
@@ -224,13 +225,19 @@ class PopupManager {
   // 切换主开关
   async toggleMainSwitch(enabled) {
     try {
-      await chrome.storage.local.set({ enabled });
+      // 更新本地设置
+      const settings = { ...this.settings.settings, enabled };
+      await chrome.storage.local.set({ 
+        enabled, // 向后兼容
+        settings 
+      });
       this.settings.enabled = enabled;
+      this.settings.settings = settings;
       this.updateUI();
       
       // 通知background script
       chrome.runtime.sendMessage({
-        action: 'toggleEnabled',
+        type: 'TOGGLE_ENABLED',
         data: { enabled }
       });
     } catch (error) {
