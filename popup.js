@@ -195,15 +195,26 @@ class PopupManager {
         type: 'GET_STATS'
       });
 
-      if (response && response.success) {
+      if (response && response.success && response.data) {
+        const stats = response.data;
+        console.log('[Popup] Received stats:', stats); // 调试日志
+        
         if (removedCount) {
-          removedCount.textContent = response.data.removedElements || 0;
+          // 已移除元素 = 移除的元素 + 隐藏的元素
+          const totalRemoved = (stats.elementsRemoved || 0) + (stats.elementsHidden || 0);
+          removedCount.textContent = totalRemoved;
         }
         if (rulesCount) {
-          rulesCount.textContent = response.data.appliedRules || 0;
+          // 应用的规则数量
+          rulesCount.textContent = stats.rulesApplied || 0;
         }
+      } else {
+        console.warn('[Popup] Invalid stats response:', response);
+        if (removedCount) removedCount.textContent = '0';
+        if (rulesCount) rulesCount.textContent = '0';
       }
     } catch (error) {
+      console.error('[Popup] Failed to get stats:', error);
       // 如果无法获取统计信息，显示默认值
       if (removedCount) removedCount.textContent = '0';
       if (rulesCount) rulesCount.textContent = '0';

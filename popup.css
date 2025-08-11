@@ -14,7 +14,7 @@ body {
 
 /* 弹出容器 */
 .popup-container {
-  width: 520px;
+  width: 420px;
   min-height: 400px;
   background: white;
   border-radius: 8px;
@@ -271,7 +271,7 @@ body {
 /* 响应式调整 */
 @media (max-width: 320px) {
   .popup-container {
-    width: 100%;
+    /* width: 100%; */
   }
   
   .main-toggle {
