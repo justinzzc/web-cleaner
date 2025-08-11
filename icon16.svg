@@ -1,0 +1,12 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景圆形 -->
+  <circle cx="8" cy="8" r="7" fill="#4CAF50" stroke="#2E7D32" stroke-width="1"/>
+  
+  <!-- 盾牌形状 -->
+  <path d="M8 2L11 4V7C11 9.5 9.5 11.5 8 12C6.5 11.5 5 9.5 5 7V4L8 2Z" fill="white" stroke="#2E7D32" stroke-width="0.5"/>
+  
+  <!-- 清理符号（扫帚） -->
+  <path d="M6.5 6L9.5 9M7 5.5L10 8.5" stroke="#2E7D32" stroke-width="1" stroke-linecap="round"/>
+  <circle cx="6" cy="5.5" r="0.5" fill="#2E7D32"/>
+  <circle cx="10.5" cy="9" r="0.5" fill="#2E7D32"/>
+</svg>

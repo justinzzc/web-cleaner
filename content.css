@@ -1,0 +1,286 @@
+/* content.css - 内容脚本样式文件 */
+
+/* 隐藏元素的基础样式 */
+.website-cleaner-hidden {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  z-index: -1 !important;
+}
+
+/* 调试模式样式 */
+[data-cleaner-removed] {
+  outline: 2px solid #ff4444 !important;
+  background-color: rgba(255, 68, 68, 0.1) !important;
+  position: relative !important;
+}
+
+[data-cleaner-removed]::before {
+  content: "🗑️ 已移除: " attr(data-cleaner-removed);
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  background: #ff4444 !important;
+  color: white !important;
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+  font-family: Arial, sans-serif !important;
+  font-weight: bold !important;
+  z-index: 10000 !important;
+  border-radius: 0 0 4px 0 !important;
+  white-space: nowrap !important;
+  max-width: 200px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+[data-cleaner-hidden] {
+  outline: 2px solid #ff8800 !important;
+  background-color: rgba(255, 136, 0, 0.1) !important;
+  position: relative !important;
+}
+
+[data-cleaner-hidden]::before {
+  content: "👁️ 已隐藏: " attr(data-cleaner-hidden);
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  background: #ff8800 !important;
+  color: white !important;
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+  font-family: Arial, sans-serif !important;
+  font-weight: bold !important;
+  z-index: 10000 !important;
+  border-radius: 0 0 4px 0 !important;
+  white-space: nowrap !important;
+  max-width: 200px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* 常见广告容器的强制隐藏样式 */
+.adsbygoogle,
+[id*="google_ads"],
+[class*="google-ads"],
+[id*="advertisement"],
+[class*="advertisement"],
+[id*="sponsor"],
+[class*="sponsor"],
+[data-ad-slot],
+[data-google-ad-slot] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* CSDN 特定样式优化 */
+body[data-domain*="csdn.net"] .main_father {
+  max-width: 100% !important;
+}
+
+body[data-domain*="csdn.net"] .blog-content-box {
+  width: 100% !important;
+  margin-right: 0 !important;
+}
+
+body[data-domain*="csdn.net"] .article_content {
+  max-width: none !important;
+}
+
+/* 知乎特定样式优化 */
+body[data-domain*="zhihu.com"] .Question-main {
+  width: 100% !important;
+}
+
+body[data-domain*="zhihu.com"] .Question-mainColumn {
+  width: 100% !important;
+  margin-right: 0 !important;
+}
+
+/* 百度搜索特定样式优化 */
+body[data-domain*="baidu.com"] #content_left {
+  width: 100% !important;
+  margin-right: 0 !important;
+}
+
+body[data-domain*="baidu.com"] .result {
+  margin-right: 0 !important;
+}
+
+/* 通用内容区域优化 */
+.website-cleaner-optimized {
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/* 移除广告后的布局修复 */
+.website-cleaner-layout-fix {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+
+.website-cleaner-content-center {
+  width: 100% !important;
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  padding: 0 20px !important;
+}
+
+/* 动画效果 */
+@keyframes website-cleaner-fade-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.website-cleaner-removing {
+  animation: website-cleaner-fade-out 0.3s ease-out forwards !important;
+}
+
+/* 调试信息面板样式 */
+.website-cleaner-debug-panel {
+  position: fixed !important;
+  top: 10px !important;
+  right: 10px !important;
+  background: rgba(0, 0, 0, 0.9) !important;
+  color: white !important;
+  padding: 10px !important;
+  border-radius: 6px !important;
+  font-family: 'Courier New', monospace !important;
+  font-size: 12px !important;
+  z-index: 999999 !important;
+  max-width: 300px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+.website-cleaner-debug-panel h4 {
+  margin: 0 0 8px 0 !important;
+  color: #4CAF50 !important;
+  font-size: 14px !important;
+}
+
+.website-cleaner-debug-panel .stat {
+  margin: 4px 0 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+}
+
+.website-cleaner-debug-panel .stat-label {
+  color: #ccc !important;
+}
+
+.website-cleaner-debug-panel .stat-value {
+  color: #fff !important;
+  font-weight: bold !important;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .website-cleaner-debug-panel {
+    top: 5px !important;
+    right: 5px !important;
+    left: 5px !important;
+    max-width: none !important;
+    font-size: 11px !important;
+  }
+  
+  [data-cleaner-removed]::before,
+  [data-cleaner-hidden]::before {
+    font-size: 10px !important;
+    padding: 1px 4px !important;
+    max-width: 150px !important;
+  }
+}
+
+/* 高对比度模式支持 */
+@media (prefers-contrast: high) {
+  [data-cleaner-removed] {
+    outline: 3px solid #ff0000 !important;
+    background-color: rgba(255, 0, 0, 0.2) !important;
+  }
+  
+  [data-cleaner-hidden] {
+    outline: 3px solid #ff8800 !important;
+    background-color: rgba(255, 136, 0, 0.2) !important;
+  }
+}
+
+/* 减少动画模式支持 */
+@media (prefers-reduced-motion: reduce) {
+  .website-cleaner-removing {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+/* 暗色主题支持 */
+@media (prefers-color-scheme: dark) {
+  .website-cleaner-debug-panel {
+    background: rgba(40, 40, 40, 0.95) !important;
+    border: 1px solid #555 !important;
+  }
+  
+  .website-cleaner-debug-panel h4 {
+    color: #81C784 !important;
+  }
+}
+
+/* 打印样式 */
+@media print {
+  .website-cleaner-hidden,
+  [data-cleaner-removed],
+  [data-cleaner-hidden],
+  .website-cleaner-debug-panel {
+    display: none !important;
+  }
+}
+
+/* 确保重要元素不被误删 */
+main,
+article,
+.content,
+.post,
+.article,
+#content,
+#main,
+.main-content {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* 防止插件样式被覆盖 */
+.website-cleaner-protected {
+  all: initial !important;
+  display: none !important;
+}
+
+/* 性能优化：使用 GPU 加速 */
+.website-cleaner-removing,
+[data-cleaner-removed],
+[data-cleaner-hidden] {
+  will-change: transform, opacity !important;
+  transform: translateZ(0) !important;
+}

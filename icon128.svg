@@ -1,0 +1,43 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景渐变圆形 -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#66BB6A;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4CAF50;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#F5F5F5;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <circle cx="64" cy="64" r="60" fill="url(#bgGradient)" stroke="#2E7D32" stroke-width="4"/>
+  
+  <!-- 盾牌形状 -->
+  <path d="M64 16L88 32V56C88 76 76 92 64 96C52 92 40 76 40 56V32L64 16Z" fill="url(#shieldGradient)" stroke="#2E7D32" stroke-width="3"/>
+  
+  <!-- 内部装饰线条 -->
+  <path d="M64 20L84 34V54C84 72 74 86 64 90C54 86 44 72 44 54V34L64 20Z" fill="none" stroke="#E8F5E8" stroke-width="1"/>
+  
+  <!-- 清理符号（扫帚） -->
+  <path d="M50 48L78 76M54 44L82 72" stroke="#2E7D32" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="48" cy="44" r="4" fill="#2E7D32"/>
+  <circle cx="82" cy="78" r="4" fill="#2E7D32"/>
+  
+  <!-- 垃圾桶图标 -->
+  <rect x="52" y="58" width="24" height="28" rx="3" fill="none" stroke="#2E7D32" stroke-width="3"/>
+  <path d="M46 58H82" stroke="#2E7D32" stroke-width="3" stroke-linecap="round"/>
+  <path d="M58 52V46C58 44.9 58.9 44 60 44H68C69.1 44 70 44.9 70 46V52" stroke="#2E7D32" stroke-width="3" stroke-linecap="round"/>
+  
+  <!-- 垃圾桶内部线条 -->
+  <path d="M58 66V78M64 66V78M70 66V78" stroke="#2E7D32" stroke-width="2" stroke-linecap="round"/>
+  
+  <!-- 清洁效果粒子 -->
+  <circle cx="32" cy="32" r="2" fill="#81C784" opacity="0.8"/>
+  <circle cx="96" cy="32" r="1.5" fill="#A5D6A7" opacity="0.6"/>
+  <circle cx="32" cy="96" r="1.5" fill="#A5D6A7" opacity="0.6"/>
+  <circle cx="96" cy="96" r="2" fill="#81C784" opacity="0.8"/>
+  
+  <!-- 光晕效果 -->
+  <circle cx="64" cy="64" r="58" fill="none" stroke="#81C784" stroke-width="1" opacity="0.3"/>
+</svg>

@@ -1,0 +1,419 @@
+// content.js - 内容脚本
+
+class ContentCleaner {
+  constructor() {
+    this.isEnabled = true;
+    this.rules = [];
+    this.settings = {};
+    this.stats = {
+      elementsRemoved: 0,
+      elementsHidden: 0,
+      rulesApplied: 0
+    };
+    this.observer = null;
+    this.processedElements = new WeakSet();
+    this.domain = this.extractDomain(window.location.href);
+    
+    this.init();
+  }
+
+  async init() {
+    try {
+      // 获取设置和规则
+      await this.loadSettings();
+      await this.loadRules();
+      
+      if (this.isEnabled && this.rules.length > 0) {
+        this.setupMessageListener();
+        this.startCleaning();
+        this.setupMutationObserver();
+        this.log('Content cleaner initialized');
+      }
+    } catch (error) {
+      this.error('Failed to initialize content cleaner:', error);
+    }
+  }
+
+  // 加载设置
+  async loadSettings() {
+    try {
+      const response = await this.sendMessage({ type: 'GET_SETTINGS' });
+      if (response.success) {
+        this.settings = response.data;
+        this.isEnabled = this.settings.enabled;
+      }
+    } catch (error) {
+      this.error('Failed to load settings:', error);
+    }
+  }
+
+  // 加载规则
+  async loadRules() {
+    try {
+      const response = await this.sendMessage({ 
+        type: 'GET_RULES', 
+        domain: this.domain 
+      });
+      if (response.success) {
+        this.rules = response.data;
+        this.log(`Loaded ${this.rules.length} rules for domain: ${this.domain}`);
+      }
+    } catch (error) {
+      this.error('Failed to load rules:', error);
+    }
+  }
+
+  // 设置消息监听器
+  setupMessageListener() {
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      this.handleMessage(message, sender, sendResponse);
+      return true;
+    });
+  }
+
+  // 处理消息
+  async handleMessage(message, sender, sendResponse) {
+    try {
+      switch (message.type) {
+        case 'PING':
+          sendResponse({ success: true, pong: true });
+          break;
+
+        case 'GET_STATS':
+          sendResponse({ success: true, data: this.stats });
+          break;
+
+        case 'APPLY_RULES':
+          await this.applyAllRules();
+          sendResponse({ success: true, data: this.stats });
+          break;
+
+        case 'SETTINGS_CHANGED':
+          await this.handleSettingsChange(message.changes);
+          sendResponse({ success: true });
+          break;
+
+        case 'RELOAD_RULES':
+          await this.loadRules();
+          await this.applyAllRules();
+          sendResponse({ success: true, data: this.stats });
+          break;
+
+        default:
+          sendResponse({ success: false, error: 'Unknown message type' });
+      }
+    } catch (error) {
+      this.error('Error handling message:', error);
+      sendResponse({ success: false, error: error.message });
+    }
+  }
+
+  // 处理设置变化
+  async handleSettingsChange(changes) {
+    if (changes.settings) {
+      this.settings = { ...this.settings, ...changes.settings.newValue };
+      this.isEnabled = this.settings.enabled;
+      
+      if (this.isEnabled) {
+        await this.loadRules();
+        await this.applyAllRules();
+      } else {
+        this.stopCleaning();
+      }
+    }
+    
+    if (changes.rules) {
+      await this.loadRules();
+      if (this.isEnabled) {
+        await this.applyAllRules();
+      }
+    }
+  }
+
+  // 开始清理
+  startCleaning() {
+    // 等待DOM加载完成
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        this.applyAllRules();
+      });
+    } else {
+      this.applyAllRules();
+    }
+    
+    // 页面完全加载后再次清理
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', () => {
+        setTimeout(() => this.applyAllRules(), 1000);
+      });
+    }
+  }
+
+  // 停止清理
+  stopCleaning() {
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
+  }
+
+  // 设置变化观察器
+  setupMutationObserver() {
+    if (this.observer) {
+      this.observer.disconnect();
+    }
+    
+    this.observer = new MutationObserver((mutations) => {
+      if (!this.isEnabled) return;
+      
+      let shouldProcess = false;
+      
+      mutations.forEach(mutation => {
+        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+          // 检查是否有新的元素节点
+          for (let node of mutation.addedNodes) {
+            if (node.nodeType === Node.ELEMENT_NODE) {
+              shouldProcess = true;
+              break;
+            }
+          }
+        }
+      });
+      
+      if (shouldProcess) {
+        // 防抖处理，避免频繁执行
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => {
+          this.applyAllRules();
+        }, 500);
+      }
+    });
+    
+    this.observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  }
+
+  // 应用所有规则
+  async applyAllRules() {
+    if (!this.isEnabled || this.rules.length === 0) return;
+    
+    let totalProcessed = 0;
+    
+    for (const rule of this.rules) {
+      if (rule.enabled && rule.selectors) {
+        const processed = this.applyRule(rule);
+        totalProcessed += processed;
+      }
+    }
+    
+    if (totalProcessed > 0) {
+      this.stats.rulesApplied = this.rules.length;
+      await this.updateStats();
+      this.log(`Applied ${this.rules.length} rules, processed ${totalProcessed} elements`);
+    }
+  }
+
+  // 应用单个规则
+  applyRule(rule) {
+    let processedCount = 0;
+    
+    try {
+      for (const selector of rule.selectors) {
+        const elements = document.querySelectorAll(selector.cssSelector);
+        
+        elements.forEach(element => {
+          if (this.processedElements.has(element)) return;
+          
+          switch (selector.action) {
+            case 'remove':
+              this.removeElement(element, rule.name);
+              this.stats.elementsRemoved++;
+              break;
+              
+            case 'hide':
+              this.hideElement(element, rule.name);
+              this.stats.elementsHidden++;
+              break;
+              
+            default:
+              this.log(`Unknown action: ${selector.action}`);
+          }
+          
+          this.processedElements.add(element);
+          processedCount++;
+        });
+      }
+    } catch (error) {
+      this.error(`Error applying rule ${rule.name}:`, error);
+    }
+    
+    return processedCount;
+  }
+
+  // 移除元素
+  removeElement(element, ruleName) {
+    try {
+      if (element && element.parentNode) {
+        // 添加标记以便调试
+        if (this.settings.debugMode) {
+          element.setAttribute('data-cleaner-removed', ruleName);
+          element.style.outline = '2px solid red';
+          element.style.opacity = '0.3';
+          
+          setTimeout(() => {
+            if (element.parentNode) {
+              element.parentNode.removeChild(element);
+            }
+          }, 1000);
+        } else {
+          element.parentNode.removeChild(element);
+        }
+        
+        this.debug(`Removed element by rule: ${ruleName}`, element);
+      }
+    } catch (error) {
+      this.error('Error removing element:', error);
+    }
+  }
+
+  // 隐藏元素
+  hideElement(element, ruleName) {
+    try {
+      if (element) {
+        // 添加CSS类而不是直接设置style，避免被网站样式覆盖
+        element.classList.add('website-cleaner-hidden');
+        
+        // 添加标记以便调试
+        if (this.settings.debugMode) {
+          element.setAttribute('data-cleaner-hidden', ruleName);
+          element.style.outline = '2px solid orange';
+        }
+        
+        this.debug(`Hidden element by rule: ${ruleName}`, element);
+      }
+    } catch (error) {
+      this.error('Error hiding element:', error);
+    }
+  }
+
+  // 更新统计信息
+  async updateStats() {
+    try {
+      const blocked = this.stats.elementsRemoved + this.stats.elementsHidden;
+      if (blocked > 0) {
+        await this.sendMessage({
+          type: 'UPDATE_STATS',
+          stats: { blocked }
+        });
+      }
+    } catch (error) {
+      this.error('Failed to update stats:', error);
+    }
+  }
+
+  // 发送消息到后台脚本
+  sendMessage(message) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage(message, (response) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+        } else {
+          resolve(response);
+        }
+      });
+    });
+  }
+
+  // 提取域名
+  extractDomain(url) {
+    try {
+      const urlObj = new URL(url);
+      return urlObj.hostname.replace(/^www\./, '');
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // 检查元素是否可见
+  isElementVisible(element) {
+    const style = window.getComputedStyle(element);
+    return style.display !== 'none' && 
+           style.visibility !== 'hidden' && 
+           style.opacity !== '0' &&
+           element.offsetWidth > 0 && 
+           element.offsetHeight > 0;
+  }
+
+  // 检查元素是否在视口内
+  isElementInViewport(element) {
+    const rect = element.getBoundingClientRect();
+    return (
+      rect.top >= 0 &&
+      rect.left >= 0 &&
+      rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+      rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+    );
+  }
+
+  // 安全地获取元素文本内容
+  getElementText(element) {
+    try {
+      return element.textContent || element.innerText || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  // 检查元素是否包含广告关键词
+  containsAdKeywords(element) {
+    const adKeywords = [
+      'advertisement', 'sponsored', 'promotion', 'ad-', 'ads-',
+      '广告', '推广', '赞助', '营销'
+    ];
+    
+    const text = this.getElementText(element).toLowerCase();
+    const className = element.className.toLowerCase();
+    const id = element.id.toLowerCase();
+    
+    return adKeywords.some(keyword => 
+      text.includes(keyword) || 
+      className.includes(keyword) || 
+      id.includes(keyword)
+    );
+  }
+
+  // 日志记录
+  log(...args) {
+    if (this.settings.debugMode) {
+      console.log('[Website Cleaner Content]', ...args);
+    }
+  }
+
+  // 调试信息
+  debug(...args) {
+    if (this.settings.debugMode) {
+      console.debug('[Website Cleaner Content]', ...args);
+    }
+  }
+
+  // 错误记录
+  error(...args) {
+    console.error('[Website Cleaner Content]', ...args);
+  }
+}
+
+// 创建清理器实例
+let contentCleaner;
+
+// 防止重复初始化
+if (!window.websiteCleanerInitialized) {
+  window.websiteCleanerInitialized = true;
+  contentCleaner = new ContentCleaner();
+}
+
+// 导出供调试使用
+if (typeof window !== 'undefined') {
+  window.contentCleaner = contentCleaner;
+}

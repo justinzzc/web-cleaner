@@ -1,0 +1,18 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景圆形 -->
+  <circle cx="24" cy="24" r="22" fill="#4CAF50" stroke="#2E7D32" stroke-width="2"/>
+  
+  <!-- 盾牌形状 -->
+  <path d="M24 6L33 12V21C33 28.5 28.5 34.5 24 36C19.5 34.5 15 28.5 15 21V12L24 6Z" fill="white" stroke="#2E7D32" stroke-width="1.5"/>
+  
+  <!-- 清理符号（扫帚和垃圾） -->
+  <path d="M19 18L29 28M21 16L31 26" stroke="#2E7D32" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="18" cy="16" r="1.5" fill="#2E7D32"/>
+  <circle cx="31" cy="29" r="1.5" fill="#2E7D32"/>
+  
+  <!-- 垃圾桶图标 -->
+  <rect x="20" y="22" width="8" height="10" rx="1" fill="none" stroke="#2E7D32" stroke-width="1.5"/>
+  <path d="M18 22H30" stroke="#2E7D32" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M22 20V18C22 17.4 22.4 17 23 17H25C25.6 17 26 17.4 26 18V20" stroke="#2E7D32" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M22 26V28M24 26V28M26 26V28" stroke="#2E7D32" stroke-width="1" stroke-linecap="round"/>
+</svg>
