@@ -260,8 +260,10 @@ class PopupManager {
         data: { enabled }
       });
       
-      // 刷新页面以应用更改
-      this.refreshCurrentPage();
+      // 只有在禁用状态时才刷新页面
+      if (!enabled) {
+        this.refreshCurrentPage();
+      }
     } catch (error) {
       console.error('切换主开关失败:', error);
     }
@@ -277,19 +279,23 @@ class PopupManager {
     try {
       const whitelist = [...this.settings.whitelist];
       const index = whitelist.indexOf(domain);
-      
+      let enabled = false;
       if (index > -1) {
         whitelist.splice(index, 1);
+        enabled = true;
       } else {
         whitelist.push(domain);
+        enabled = false;
       }
 
       await chrome.storage.local.set({ whitelist });
       this.settings.whitelist = whitelist;
       this.updateUI();
-      
-      // 刷新页面以应用更改
-      this.refreshCurrentPage();
+       // 只有在禁用状态时才刷新页面
+      if (!enabled) {
+        // 刷新页面以应用更改
+        this.refreshCurrentPage();
+      }
     } catch (error) {
       console.error('切换网站白名单失败:', error);
     }
