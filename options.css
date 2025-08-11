@@ -322,6 +322,15 @@ body {
   color: #d32f2f;
 }
 
+.action-btn.copy {
+  background-color: #e3f2fd;
+  color: #1976d2;
+}
+
+.action-btn.copy:hover {
+  background-color: #bbdefb;
+}
+
 /* 表单样式 */
 .form-group {
   margin-bottom: 20px;

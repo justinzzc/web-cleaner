@@ -177,7 +177,11 @@ class OptionsManager {
               <button class="action-btn delete" onclick="optionsManager.deleteRule('${rule.id}')">
                 删除
               </button>
-            ` : ''}
+            ` : `
+              <button class="action-btn copy" onclick="optionsManager.copyRule('${rule.id}')">
+                复制
+              </button>
+            `}
           </div>
         </td>
       </tr>
@@ -506,6 +510,34 @@ class OptionsManager {
       }
     }
     this.closeConfirmModal();
+  }
+
+  // 复制规则
+  copyRule(ruleId) {
+    const rule = this.data.rules.find(r => r.id === ruleId);
+    if (!rule) return;
+    
+    // 创建规则副本
+    const copiedRule = {
+      ...rule,
+      id: 'custom-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+      name: rule.name + ' (副本)',
+      type: 'custom',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    
+    // 深拷贝网站和选择器信息
+    if (rule.website) {
+      copiedRule.website = { ...rule.website };
+    }
+    if (rule.selectors) {
+      copiedRule.selectors = rule.selectors.map(selector => ({ ...selector }));
+    }
+    
+    // 设置为当前编辑的规则并打开模态框
+    this.currentEditingRule = null; // 确保是新增模式
+    this.openRuleModal(copiedRule);
   }
 
   // HTML转义
