@@ -729,6 +729,30 @@ input:checked + .toggle-slider:before {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
+}
+
+.selector-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.selector-name {
+  font-size: 13px;
+  padding: 6px 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+  color: #6c757d;
+}
+
+.selector-name:focus {
+  outline: none;
+  border-color: #4A90E2;
+  background-color: white;
+  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
 }
 
 .selector-toggle {
@@ -882,6 +906,54 @@ input:checked + .toggle-slider:before {
   .selector-item {
     /* 垂直布局已经是默认样式，无需额外设置 */
   }
+}
+
+/* 选择器信息显示样式 */
+.selectors-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.selector-count {
+  font-weight: 500;
+  color: #495057;
+  font-size: 13px;
+}
+
+.selector-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.selector-item-preview {
+  display: inline-block;
+  padding: 2px 6px;
+  background-color: #e9ecef;
+  color: #495057;
+  border-radius: 3px;
+  font-size: 11px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.selector-item-preview:hover {
+  background-color: #dee2e6;
+}
+
+.more-selectors {
+  display: inline-block;
+  padding: 2px 6px;
+  background-color: #f8f9fa;
+  color: #6c757d;
+  border-radius: 3px;
+  font-size: 11px;
+  font-style: italic;
 }
 
 /* 空状态样式 */

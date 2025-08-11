@@ -30,13 +30,18 @@ class OptionsManager {
       this.data.whitelist = result.whitelist || [];
       this.data.settings = { ...this.data.settings, ...(result.settings || {}) };
       
-      // 向后兼容性处理：为现有选择器添加默认enabled状态
+      // 向后兼容性处理：为现有选择器添加默认enabled状态和name字段支持
       let needsSave = false;
       this.data.rules.forEach(rule => {
         if (rule.selectors && Array.isArray(rule.selectors)) {
           rule.selectors.forEach(selector => {
             if (selector.enabled === undefined) {
               selector.enabled = true;
+              needsSave = true;
+            }
+            // name字段是可选的，不需要默认值，但确保它是字符串类型（如果存在）
+            if (selector.name !== undefined && typeof selector.name !== 'string') {
+              selector.name = String(selector.name);
               needsSave = true;
             }
           });
@@ -240,7 +245,21 @@ class OptionsManager {
             ${rule.type === 'preset' ? '预设' : '自定义'}
           </span>
         </td>
-        <td>${rule.selectors?.length || 0}</td>
+        <td>
+          <div class="selectors-info">
+            <span class="selector-count">${rule.selectors?.length || 0}个</span>
+            ${rule.selectors && rule.selectors.length > 0 ? `
+              <div class="selector-list">
+                ${rule.selectors.slice(0, 3).map(selector => `
+                  <span class="selector-item-preview" title="${this.escapeHtml(selector.cssSelector)}">
+                    ${this.escapeHtml(selector.name || selector.cssSelector)}
+                  </span>
+                `).join('')}
+                ${rule.selectors.length > 3 ? `<span class="more-selectors">+${rule.selectors.length - 3}个</span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        </td>
         <td>
           <div class="action-buttons">
             <button class="action-btn toggle ${rule.enabled ? '' : 'disabled'}" 
@@ -369,7 +388,7 @@ class OptionsManager {
       // 添加现有选择器
       if (rule.selectors && rule.selectors.length > 0) {
         rule.selectors.forEach(selector => {
-          this.addSelectorField(selector.cssSelector, selector.action, selector.enabled !== false);
+          this.addSelectorField(selector.cssSelector, selector.action, selector.enabled !== false, selector.name || '');
         });
       } else {
         this.addSelectorField();
@@ -412,6 +431,7 @@ class OptionsManager {
     
     selectorInputs.forEach(item => {
       const cssSelector = item.querySelector('.selector-input').value.trim();
+      const name = item.querySelector('.selector-name').value.trim();
       const action = item.querySelector('.action-select').value;
       const enabledCheckbox = item.querySelector('.selector-enabled');
       const enabled = enabledCheckbox ? enabledCheckbox.checked : true;
@@ -419,7 +439,11 @@ class OptionsManager {
       if (cssSelector) {
         // 验证CSS选择器语法
         if (this.validateCSSSelector(cssSelector)) {
-          selectors.push({ cssSelector, action, enabled });
+          const selectorObj = { cssSelector, action, enabled };
+          if (name) {
+            selectorObj.name = name;
+          }
+          selectors.push(selectorObj);
         } else {
           invalidSelectors.push(cssSelector);
         }
@@ -468,7 +492,7 @@ class OptionsManager {
   }
 
   // 添加选择器字段
-  addSelectorField(cssSelector = '', action = 'remove', enabled = true) {
+  addSelectorField(cssSelector = '', action = 'remove', enabled = true, name = '') {
     const container = document.getElementById('selectors-container');
     const selectorItem = document.createElement('div');
     selectorItem.className = 'selector-item';
@@ -479,7 +503,10 @@ class OptionsManager {
           <input type="checkbox" class="selector-enabled" ${enabled ? 'checked' : ''}>
           <span class="toggle-slider"></span>
         </label>
-        <input type="text" class="selector-input" placeholder="例如：.adsbygoogle" value="${this.escapeHtml(cssSelector)}">
+        <div class="selector-inputs">
+          <input type="text" class="selector-name" placeholder="选择器名称（可选）" value="${this.escapeHtml(name)}">
+          <input type="text" class="selector-input" placeholder="例如：.adsbygoogle" value="${this.escapeHtml(cssSelector)}">
+        </div>
       </div>
       <div class="selector-controls">
         <select class="action-select">
