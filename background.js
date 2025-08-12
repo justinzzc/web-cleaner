@@ -6,7 +6,7 @@ class BackgroundManager {
       enabled: true,
       autoApply: true,
       showNotifications: false,
-      debugMode: false
+      debugMode: true
     };
     
     this.defaultRules = [
@@ -176,16 +176,36 @@ class BackgroundManager {
 
   // 处理消息
   async handleMessage(message, sender, sendResponse) {
+    console.log('[Background] 收到消息:', message.type, message);
+    
     try {
       switch (message.type) {
         case 'GET_SETTINGS':
+          console.log('[Background] 处理获取设置请求');
           const settings = await this.getSettings();
+          console.log('[Background] 设置获取成功:', settings);
           sendResponse({ success: true, data: settings });
           break;
 
+        case 'SAVE_SETTINGS':
+          console.log('[Background] 处理保存设置请求:', message.settings);
+          await this.saveSettings(message.settings);
+          console.log('[Background] 设置保存成功');
+          sendResponse({ success: true });
+          break;
+
         case 'GET_RULES':
+          console.log('[Background] 处理获取规则请求');
           const rules = await this.getRulesForDomain(message.domain);
+          console.log('[Background] 规则获取成功，规则数量:', rules.length);
           sendResponse({ success: true, data: rules });
+          break;
+
+        case 'SAVE_RULES':
+          console.log('[Background] 处理保存规则请求，规则数量:', message.rules?.length);
+          await this.saveRules(message.rules);
+          console.log('[Background] 规则保存成功');
+          sendResponse({ success: true });
           break;
 
         case 'GET_TAB_INFO':
@@ -226,7 +246,19 @@ class BackgroundManager {
           sendResponse({ success: true });
           break;
 
+        case 'ELEMENT_SELECTED':
+          console.log('[Background] 处理元素选择结果:', message.data);
+          await this.handleElementSelected(message.data, sender.tab);
+          sendResponse({ success: true });
+          break;
+
+        case 'ELEMENT_PICKER_CANCELLED':
+          console.log('[Background] 元素选择器已取消');
+          sendResponse({ success: true });
+          break;
+
         default:
+          console.warn('[Background] 未知的消息类型:', message.type);
           sendResponse({ success: false, error: 'Unknown message type' });
       }
     } catch (error) {
@@ -315,10 +347,14 @@ class BackgroundManager {
   // 获取设置
   async getSettings() {
     try {
+      console.log('[Background] 从存储中获取设置...');
       const result = await chrome.storage.local.get(['settings']);
-      return { ...this.defaultSettings, ...(result.settings || {}) };
+      const settings = { ...this.defaultSettings, ...(result.settings || {}) };
+      console.log('[Background] 设置获取完成:', settings);
+      return settings;
     } catch (error) {
       this.error('Failed to get settings:', error);
+      console.log('[Background] 使用默认设置:', this.defaultSettings);
       return this.defaultSettings;
     }
   }
@@ -331,6 +367,44 @@ class BackgroundManager {
     } catch (error) {
       this.error('Failed to get whitelist:', error);
       return [];
+    }
+  }
+
+  // 保存设置
+  async saveSettings(settings) {
+    try {
+      console.log('[Background] 保存设置到存储:', settings);
+      await chrome.storage.local.set({ settings });
+      console.log('[Background] 设置已保存成功');
+    } catch (error) {
+      console.error('[Background] 保存设置失败:', error);
+      throw error;
+    }
+  }
+
+  // 获取规则
+  async getRules() {
+    try {
+      console.log('[Background] 从存储中获取规则...');
+      const result = await chrome.storage.local.get(['rules']);
+      const rules = result.rules || [];
+      console.log('[Background] 规则获取完成，规则数量:', rules.length);
+      return rules;
+    } catch (error) {
+      console.error('[Background] 获取规则失败:', error);
+      return [];
+    }
+  }
+
+  // 保存规则
+  async saveRules(rules) {
+    try {
+      console.log('[Background] 保存规则到存储，规则数量:', rules?.length);
+      await chrome.storage.local.set({ rules });
+      console.log('[Background] 规则已保存成功');
+    } catch (error) {
+      console.error('[Background] 保存规则失败:', error);
+      throw error;
     }
   }
 
@@ -494,6 +568,56 @@ class BackgroundManager {
   // 错误记录
   error(...args) {
     console.error('[Website Cleaner Background]', ...args);
+  }
+
+  // 处理元素选择结果
+  async handleElementSelected(data, tab) {
+    try {
+      const { selector, elementInfo, selectedRuleIndex } = data;
+      
+      // 验证数据
+      if (!selector || !elementInfo) {
+        console.error('[Background] 选择器数据无效:', data);
+        return;
+      }
+      
+      if (!tab || !tab.url) {
+        console.error('[Background] 无法获取标签页信息');
+        return;
+      }
+      
+      // 提取域名
+      const domain = this.extractDomain(tab.url);
+      if (!domain) {
+        console.error('[Background] 无法提取域名:', tab.url);
+        return;
+      }
+      
+      console.log('[Background] 处理元素选择结果:', {
+        selector: selector,
+        domain: domain,
+        elementInfo: elementInfo,
+        selectedRuleIndex: selectedRuleIndex
+      });
+      
+      // 构建options页面URL，传递选择器信息
+      const optionsUrl = chrome.runtime.getURL('options.html');
+      let url = `${optionsUrl}?action=add_selector&selector=${encodeURIComponent(selector)}&domain=${encodeURIComponent(domain)}&elementInfo=${encodeURIComponent(JSON.stringify(elementInfo))}`;
+      
+      // 如果有选中的规则索引，添加到URL中
+      if (selectedRuleIndex && selectedRuleIndex !== 'null' && selectedRuleIndex !== 'undefined' && selectedRuleIndex.toString().trim() !== '') {
+        url += `&selectedRuleIndex=${encodeURIComponent(selectedRuleIndex)}`;
+      }
+      
+      console.log('[Background] 打开设置页面，传递选择器信息');
+      
+      // 打开设置页面
+      await chrome.tabs.create({ url });
+      
+      console.log('[Background] 设置页面已打开');
+    } catch (error) {
+      console.error('[Background] 处理元素选择结果失败:', error);
+    }
   }
 }
 

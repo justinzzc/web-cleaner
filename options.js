@@ -28,6 +28,7 @@ class OptionsManager {
   // 加载数据
   async loadData() {
     try {
+      console.log('[Options] 开始加载数据...');
       const result = await chrome.storage.local.get([
         "rules",
         "whitelist",
@@ -39,6 +40,12 @@ class OptionsManager {
         ...this.data.settings,
         ...(result.settings || {}),
       };
+      
+      console.log('[Options] 数据加载完成:', {
+        settings: this.data.settings,
+        rulesCount: this.data.rules.length,
+        whitelistCount: this.data.whitelist.length
+      });
 
       // 向后兼容性处理：为现有选择器添加默认enabled状态和name字段支持
       let needsSave = false;
@@ -72,23 +79,30 @@ class OptionsManager {
 
       // 如果有更新，保存数据
       if (needsSave) {
+        console.log('[Options] 数据需要更新，保存中...');
         await this.saveData();
       }
     } catch (error) {
-      console.error("加载数据失败:", error);
+      console.error('[Options] 加载数据失败:', error);
     }
   }
 
   // 保存数据
   async saveData() {
     try {
+      console.log('[Options] 保存数据:', {
+        settings: this.data.settings,
+        rulesCount: this.data.rules.length,
+        whitelistCount: this.data.whitelist.length
+      });
       await chrome.storage.local.set({
         rules: this.data.rules,
         whitelist: this.data.whitelist,
         settings: this.data.settings,
       });
+      console.log('[Options] 数据已保存成功');
     } catch (error) {
-      console.error("保存数据失败:", error);
+      console.error('[Options] 保存数据失败:', error);
     }
   }
 
@@ -402,12 +416,14 @@ class OptionsManager {
 
   // 渲染设置
   renderSettings() {
+    console.log('[Options] 渲染设置界面:', this.data.settings);
     document.getElementById("auto-apply").checked =
       this.data.settings.autoApply;
     document.getElementById("show-notifications").checked =
       this.data.settings.showNotifications;
     document.getElementById("debug-mode").checked =
       this.data.settings.debugMode;
+    console.log('[Options] 设置界面渲染完成');
   }
 
   // 过滤规则
@@ -596,7 +612,7 @@ class OptionsManager {
   // 添加选择器字段
   addSelectorField(
     cssSelector = "",
-    action = "remove",
+    action = "hide",
     enabled = true,
     name = ""
   ) {
@@ -672,6 +688,7 @@ class OptionsManager {
 
   // 更新设置
   async updateSetting(key, value) {
+    console.log('[Options] 更新设置:', key, '=', value);
     this.data.settings[key] = value;
     await this.saveData();
   }
@@ -961,6 +978,15 @@ class OptionsManager {
     const elementInfo = urlParams.get("elementInfo");
     const domain = urlParams.get("domain");
     const ruleIndex = urlParams.get("ruleIndex");
+    const selectedRuleIndex = urlParams.get("selectedRuleIndex");
+
+    console.log('[Options] 处理URL参数:', {
+      action,
+      selector,
+      domain,
+      ruleIndex,
+      selectedRuleIndex
+    });
 
     if (selector && domain) {
       // 解析元素信息
@@ -973,8 +999,24 @@ class OptionsManager {
         }
       }
 
-      if (action === "add_selector_to_rule" && ruleIndex !== null) {
-        // 添加选择器到指定规则
+      // 优先处理selectedRuleIndex参数（来自popup的选择）
+      if (selectedRuleIndex && selectedRuleIndex !== 'null' && selectedRuleIndex !== 'undefined' && selectedRuleIndex.toString().trim() !== '') {
+        if (selectedRuleIndex === 'new') {
+          // 创建新规则
+          console.log('[Options] 创建新规则');
+          this.createRuleFromElementPicker(selector, domain, parsedElementInfo);
+        } else {
+          // 添加到现有规则
+          console.log('[Options] 添加选择器到现有规则，规则ID:', selectedRuleIndex);
+          this.addSelectorToExistingRule(
+            selectedRuleIndex,
+            selector,
+            domain,
+            parsedElementInfo
+          );
+        }
+      } else if (action === "add_selector_to_rule" && ruleIndex !== null) {
+        // 兼容旧的ruleIndex参数
         this.addSelectorToExistingRule(
           parseInt(ruleIndex),
           selector,
@@ -983,6 +1025,7 @@ class OptionsManager {
         );
       } else {
         // 自动创建规则
+        console.log('[Options] 自动创建规则');
         this.createRuleFromElementPicker(selector, domain, parsedElementInfo);
       }
 
@@ -992,14 +1035,13 @@ class OptionsManager {
   }
 
   // 添加选择器到现有规则
-  async addSelectorToExistingRule(ruleIndex, selector, domain, elementInfo) {
+  async addSelectorToExistingRule(ruleId, selector, domain, elementInfo) {
     try {
-      if (ruleIndex < 0 || ruleIndex >= this.data.rules.length) {
+      const rule = this.data.rules.find(r => r.id === ruleId);
+      if (!rule) {
         alert("指定的规则不存在！");
         return;
       }
-
-      const rule = this.data.rules[ruleIndex];
 
       if (!rule.selectors) {
         rule.selectors = [];
@@ -1024,7 +1066,7 @@ class OptionsManager {
         cssSelector: selector,
         name: this.generateSelectorName(selector, elementInfo),
         enabled: true,
-        action: "remove",
+        action: "hide",
       };
 
       rule.selectors.push(newSelector);
@@ -1080,7 +1122,7 @@ class OptionsManager {
             cssSelector: selector,
             name: this.generateSelectorName(selector, elementInfo),
             enabled: true,
-            action: "remove",
+            action: "hide",
           };
 
           existingRule.selectors.push(newSelector);
@@ -1124,7 +1166,7 @@ class OptionsManager {
               cssSelector: selector,
               name: this.generateSelectorName(selector, elementInfo),
               enabled: true,
-              action: "remove",
+              action: "hide",
             },
           ],
           createdAt: Date.now(),

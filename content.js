@@ -22,15 +22,18 @@ class ContentCleaner {
 
   async init() {
     try {
+      this.log('开始初始化网站净化插件...');
       // 首先设置消息监听器，确保能接收设置变化
       this.setupMessageListener();
       
       // 获取设置和规则
       await this.loadSettings();
+      this.log('设置加载完成:', this.settings);
       
       // 只有在插件启用时才加载规则和开始清理
       if (this.isEnabled) {
         await this.loadRules();
+        this.log('规则加载完成，共', this.rules.length, '条规则');
         if (this.rules.length > 0) {
           this.startCleaning();
           this.setupMutationObserver();
@@ -39,6 +42,7 @@ class ContentCleaner {
       } else {
         this.log('Content cleaner initialized but disabled');
       }
+      this.log('网站净化插件初始化完成');
     } catch (error) {
       this.error('Failed to initialize content cleaner:', error);
     }
@@ -110,7 +114,7 @@ class ContentCleaner {
           break;
 
         case 'START_ELEMENT_PICKER':
-          this.startElementPicker();
+          this.startElementPicker(message.selectedRuleIndex);
           sendResponse({ success: true });
           break;
 
@@ -230,7 +234,10 @@ class ContentCleaner {
 
   // 应用所有规则
   async applyAllRules() {
-    if (!this.isEnabled || this.rules.length === 0) return;
+    if (!this.isEnabled || this.rules.length === 0) {
+      this.log('插件已禁用或无规则，跳过规则应用');
+      return;
+    }
     
     // 检查当前域名是否在白名单中
     try {
@@ -243,14 +250,17 @@ class ContentCleaner {
       this.error('Failed to check whitelist:', error);
     }
     
+    this.log('当前域名:', this.domain);
     let totalProcessed = 0;
     let appliedRules =[]
     
+    this.log('找到', this.rules.length, '条规则');
     for (const rule of this.rules) {
       if (rule.enabled && rule.selectors) {
+        this.log('应用规则:', rule.name);
         const processed = this.applyRule(rule);
         if (processed > 0) {
-          appliedRules.push(rule.name);
+          appliedRules.push(rule);
         }
         totalProcessed += processed;
       }
@@ -259,7 +269,7 @@ class ContentCleaner {
     if (totalProcessed > 0) {
       this.stats.rulesApplied = appliedRules.map(rule => rule.id);
       await this.updateStats();
-      this.log(`Applied ${appliedRules.length} rules, processed ${totalProcessed} elements`);
+      this.log(`Applied ${appliedRules.length} rules, processed ${totalProcessed} elements`,appliedRules);
     }
   }
 
@@ -267,7 +277,13 @@ class ContentCleaner {
   applyRule(rule) {
     let processedCount = 0;
     
+    if (!rule.selectors || !Array.isArray(rule.selectors)) {
+      this.log('规则', rule.name, '没有选择器，跳过');
+      return processedCount;
+    }
+    
     try {
+      let appliedCount = 0;
       for (const selector of rule.selectors) {
         // 检查选择器是否启用
         if (selector.enabled === false) {
@@ -277,6 +293,11 @@ class ContentCleaner {
         
         try {
           const elements = document.querySelectorAll(selector.cssSelector);
+          
+          if (elements.length === 0) {
+            this.debug('选择器', selector.cssSelector, '未找到匹配元素');
+            continue;
+          }
           
           elements.forEach(element => {
             if (this.processedElements.has(element)) return;
@@ -298,7 +319,12 @@ class ContentCleaner {
             
             this.processedElements.add(element);
             processedCount++;
+            appliedCount++;
           });
+          
+          if (elements.length > 0) {
+            this.log('选择器', selector.cssSelector, '应用成功，处理了', elements.length, '个元素');
+          }
         } catch (selectorError) {
           this.error(`Invalid CSS selector in rule ${rule.name}: ${selector.cssSelector}`, {
             error: selectorError.message,
@@ -310,6 +336,10 @@ class ContentCleaner {
           // 跳过无效的选择器，继续处理其他选择器
           continue;
         }
+      }
+      
+      if (appliedCount > 0) {
+        this.log('规则', rule.name, '应用完成，共处理', appliedCount, '个元素');
       }
     } catch (error) {
       this.error(`Error applying rule ${rule.name}:`, error);
@@ -470,11 +500,11 @@ class ContentCleaner {
   }
 
   // 启动元素选择器
-  startElementPicker() {
+  startElementPicker(selectedRuleIndex) {
     if (!this.elementPicker) {
       this.elementPicker = new ElementPicker();
     }
-    this.elementPicker.start();
+    this.elementPicker.start(selectedRuleIndex);
   }
 
 }
@@ -487,6 +517,7 @@ class ElementPicker {
     this.tooltip = null;
     this.currentElement = null;
     this.originalStyles = new Map();
+    this.selectedRuleIndex = null;
     
     // 绑定事件处理函数的this上下文
     this.handleMouseMove = this.handleMouseMove.bind(this);
@@ -496,10 +527,11 @@ class ElementPicker {
   }
 
   // 启动元素选择器
-  start() {
+  start(selectedRuleIndex) {
     if (this.isActive) return;
     
     this.isActive = true;
+    this.selectedRuleIndex = selectedRuleIndex;
     this.createOverlay();
     this.createTooltip();
     this.addEventListeners();
@@ -734,12 +766,13 @@ class ElementPicker {
     const selector = this.generateSelector(element);
     const elementInfo = this.getElementInfo(element);
     
-    // 发送选择结果到popup
+    // 发送选择结果到background
     chrome.runtime.sendMessage({
       type: 'ELEMENT_SELECTED',
       data: {
         selector: selector,
-        elementInfo: elementInfo
+        elementInfo: elementInfo,
+        selectedRuleIndex: this.selectedRuleIndex
       }
     });
     
