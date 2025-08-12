@@ -60,14 +60,19 @@
 
     <!-- 快速操作 -->
     <div class="quick-actions">
-      <button id="element-picker" class="action-btn primary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M3 3h18v18H3V3z" stroke="currentColor" stroke-width="2" fill="none"/>
-          <path d="M9 9h6v6H9V9z" stroke="currentColor" stroke-width="2" fill="none"/>
-          <circle cx="12" cy="12" r="1" fill="currentColor"/>
-        </svg>
-        选择页面元素
-      </button>
+      <div class="element-picker-section">
+        <select id="rule-selector" class="rule-dropdown">
+          <option value="new">新增规则</option>
+        </select>
+        <button id="element-picker" class="action-btn primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 3h18v18H3V3z" stroke="currentColor" stroke-width="2" fill="none"/>
+            <path d="M9 9h6v6H9V9z" stroke="currentColor" stroke-width="2" fill="none"/>
+            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+          </svg>
+          选择页面元素
+        </button>
+      </div>
       <button id="disable-site" class="action-btn secondary">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>

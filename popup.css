@@ -17,7 +17,7 @@ body {
   width: 420px;
   min-height: 400px;
   background: white;
-  border-radius: 8px;
+  /* border-radius: 8px; */
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   overflow: hidden;
 }
@@ -194,6 +194,36 @@ body {
   gap: 8px;
 }
 
+/* 元素选择器区域样式 */
+.element-picker-section {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rule-dropdown {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: white;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 120px;
+}
+
+.rule-dropdown:hover {
+  border-color: #4A90E2;
+}
+
+.rule-dropdown:focus {
+  outline: none;
+  border-color: #4A90E2;
+  box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+}
+
 .action-btn {
   display: flex;
   align-items: center;
@@ -205,6 +235,11 @@ body {
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: left;
+}
+
+.element-picker-section .action-btn {
+  flex: 2;
+  min-width: 140px;
 }
 
 .action-btn.primary {

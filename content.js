@@ -244,18 +244,22 @@ class ContentCleaner {
     }
     
     let totalProcessed = 0;
+    let appliedRules =[]
     
     for (const rule of this.rules) {
       if (rule.enabled && rule.selectors) {
         const processed = this.applyRule(rule);
+        if (processed > 0) {
+          appliedRules.push(rule.name);
+        }
         totalProcessed += processed;
       }
     }
     
     if (totalProcessed > 0) {
-      this.stats.rulesApplied = this.rules.length;
+      this.stats.rulesApplied = appliedRules.map(rule => rule.id);
       await this.updateStats();
-      this.log(`Applied ${this.rules.length} rules, processed ${totalProcessed} elements`);
+      this.log(`Applied ${appliedRules.length} rules, processed ${totalProcessed} elements`);
     }
   }
 

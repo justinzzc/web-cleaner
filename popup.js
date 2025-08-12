@@ -4,6 +4,7 @@ class PopupManager {
   constructor() {
     this.currentTab = null;
     this.settings = null;
+    this.rulesApplied =[];
     this.init();
   }
 
@@ -103,6 +104,7 @@ class PopupManager {
     this.updateWebsiteInfo();
     this.updateStats();
     this.updateButtons();
+    this.updateRuleSelector();
   }
 
   // 更新主开关状态
@@ -178,12 +180,10 @@ class PopupManager {
       return { text: '已禁用', class: 'disabled' };
     }
 
-    // 检查是否有匹配的规则
-    const hasRules = this.settings.rules.some(rule => 
-      rule.enabled && this.matchesRule(this.currentTab.url, rule)
-    );
+    // 检查是否有应用的规则（使用统计数据）
+    const hasAppliedRules = this.rulesApplied.length > 0;
 
-    if (hasRules) {
+    if (hasAppliedRules) {
       return { text: '已支持', class: 'supported' };
     } else {
       return { text: '未支持', class: 'unsupported' };
@@ -207,6 +207,9 @@ class PopupManager {
         const stats = response.data;
         console.log('[Popup] Received stats:', stats); // 调试日志
         
+        // 保存应用规则数据供规则选择器使用
+        this.rulesApplied = stats.rulesApplied || [];
+        
         if (removedCount) {
           // 已移除元素 = 移除的元素 + 隐藏的元素
           const totalRemoved = (stats.elementsRemoved || 0) + (stats.elementsHidden || 0);
@@ -214,7 +217,7 @@ class PopupManager {
         }
         if (rulesCount) {
           // 应用的规则数量
-          rulesCount.textContent = stats.rulesApplied || 0;
+          rulesCount.textContent = stats.rulesApplied.length || 0;
         }
       } else {
         console.warn('[Popup] Invalid stats response:', response);
@@ -246,6 +249,79 @@ class PopupManager {
 
     if (refreshBtn) {
       refreshBtn.disabled = !this.currentTab.id;
+    }
+  }
+
+  // 更新规则选择器
+  updateRuleSelector() {
+    const ruleSelector = document.getElementById('rule-selector');
+    if (!ruleSelector) return;
+
+    // 清空现有选项
+    ruleSelector.innerHTML = '';
+
+    if (!this.settings.rules || this.settings.rules.length === 0) {
+      // 如果没有规则，只添加"新增规则"选项
+      const newRuleOption = document.createElement('option');
+      newRuleOption.value = 'new';
+      newRuleOption.textContent = '新增规则';
+      ruleSelector.appendChild(newRuleOption);
+      return;
+    }
+
+    // 使用统计数据中的应用规则信息
+    const applicableRules = [];
+    const otherRules = [];
+
+    // 分类规则：使用统计数据确定应用规则
+    this.settings.rules.forEach((rule, index) => {
+      if (this.rulesApplied.includes(rule.id)) {
+        applicableRules.push({ rule, index });
+      } else {
+        otherRules.push({ rule, index });
+      }
+    });
+
+    // 对应用的规则按名称排序
+    applicableRules.sort((a, b) => {
+      const nameA = a.rule.name || `规则 ${a.index + 1}`;
+      const nameB = b.rule.name || `规则 ${b.index + 1}`;
+      return nameA.localeCompare(nameB);
+    });
+
+    let defaultSelected = false;
+
+    // 添加应用于当前页面的规则（放在最前面）
+    applicableRules.forEach(({ rule, index }) => {
+      const option = document.createElement('option');
+      option.value = index.toString();
+      option.textContent = `${rule.name || `规则 ${index + 1}`} (当前应用)`;
+      ruleSelector.appendChild(option);
+      
+      // 默认选中第一个应用的规则
+      if (!defaultSelected) {
+        option.selected = true;
+        defaultSelected = true;
+      }
+    });
+
+    // 添加其他规则
+    otherRules.forEach(({ rule, index }) => {
+      const option = document.createElement('option');
+      option.value = index.toString();
+      option.textContent = rule.name || `规则 ${index + 1}`;
+      ruleSelector.appendChild(option);
+    });
+
+    // 添加"新增规则"选项（放在最后）
+    const newRuleOption = document.createElement('option');
+    newRuleOption.value = 'new';
+    newRuleOption.textContent = '新增规则';
+    ruleSelector.appendChild(newRuleOption);
+
+    // 如果没有应用的规则，默认选中"新增规则"
+    if (!defaultSelected) {
+      newRuleOption.selected = true;
     }
   }
 
@@ -353,6 +429,16 @@ class PopupManager {
       return;
     }
 
+    // 获取选中的规则
+    const ruleSelector = document.getElementById('rule-selector');
+    if (!ruleSelector) {
+      console.error('无法找到规则选择器');
+      return;
+    }
+
+    const selectedRuleValue = ruleSelector.value;
+    this.selectedRuleIndex = selectedRuleValue === 'new' ? 'new' : parseInt(selectedRuleValue);
+
     try {
       // 更新按钮状态
       const elementPickerBtn = document.getElementById('element-picker');
@@ -405,13 +491,20 @@ class PopupManager {
     const { selector, elementInfo } = data;
     
     try {
-      // 打开设置页面并传递选择器信息
+      const domain = this.extractDomain(this.currentTab.url);
       const optionsUrl = chrome.runtime.getURL('options.html');
-      const newTab = await chrome.tabs.create({ 
-        url: `${optionsUrl}?action=add_selector&selector=${encodeURIComponent(selector)}&domain=${encodeURIComponent(this.extractDomain(this.currentTab.url))}&elementInfo=${encodeURIComponent(JSON.stringify(elementInfo))}` 
-      });
       
-      console.log('已打开设置页面添加选择器:', selector);
+      let url;
+      if (this.selectedRuleIndex === 'new') {
+        // 创建新规则
+        url = `${optionsUrl}?action=add_selector&selector=${encodeURIComponent(selector)}&domain=${encodeURIComponent(domain)}&elementInfo=${encodeURIComponent(JSON.stringify(elementInfo))}`;
+      } else {
+        // 添加到现有规则
+        url = `${optionsUrl}?action=add_selector_to_rule&ruleIndex=${this.selectedRuleIndex}&selector=${encodeURIComponent(selector)}&domain=${encodeURIComponent(domain)}&elementInfo=${encodeURIComponent(JSON.stringify(elementInfo))}`;
+      }
+      
+      const newTab = await chrome.tabs.create({ url });
+      console.log('已打开设置页面添加选择器:', selector, '到规则:', this.selectedRuleIndex);
     } catch (error) {
       console.error('处理元素选择结果失败:', error);
     }

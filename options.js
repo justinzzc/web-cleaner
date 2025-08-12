@@ -797,9 +797,11 @@ class OptionsManager {
   // 处理URL参数
   handleUrlParameters() {
     const urlParams = new URLSearchParams(window.location.search);
+    const action = urlParams.get('action');
     const selector = urlParams.get('selector');
     const elementInfo = urlParams.get('elementInfo');
     const domain = urlParams.get('domain');
+    const ruleIndex = urlParams.get('ruleIndex');
     
     if (selector && domain) {
       // 解析元素信息
@@ -812,11 +814,65 @@ class OptionsManager {
         }
       }
       
-      // 自动创建规则
-      this.createRuleFromElementPicker(selector, domain, parsedElementInfo);
+      if (action === 'add_selector_to_rule' && ruleIndex !== null) {
+        // 添加选择器到指定规则
+        this.addSelectorToExistingRule(parseInt(ruleIndex), selector, domain, parsedElementInfo);
+      } else {
+        // 自动创建规则
+        this.createRuleFromElementPicker(selector, domain, parsedElementInfo);
+      }
       
       // 清除URL参数
       window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+
+  // 添加选择器到现有规则
+  async addSelectorToExistingRule(ruleIndex, selector, domain, elementInfo) {
+    try {
+      if (ruleIndex < 0 || ruleIndex >= this.data.rules.length) {
+        alert('指定的规则不存在！');
+        return;
+      }
+      
+      const rule = this.data.rules[ruleIndex];
+      
+      if (!rule.selectors) {
+        rule.selectors = [];
+      }
+      
+      // 检查是否已存在相同的选择器
+      const existingSelector = rule.selectors.find(s => s.cssSelector === selector);
+      if (existingSelector) {
+        alert('该选择器已存在于规则中！');
+        return;
+      }
+      
+      // 添加新选择器
+      const newSelector = {
+        id: 'selector-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+        cssSelector: selector,
+        name: this.generateSelectorName(selector, elementInfo),
+        enabled: true,
+        action: 'remove'
+      };
+      
+      rule.selectors.push(newSelector);
+      rule.updatedAt = Date.now();
+      
+      await this.saveData();
+      this.renderRulesTable();
+      
+      // 切换到规则标签页并编辑该规则
+      this.switchTab('rules');
+      setTimeout(() => {
+        this.editRule(rule.id);
+      }, 100);
+      
+      alert(`选择器已添加到规则 "${rule.name}" 中！`);
+    } catch (error) {
+      console.error('添加选择器到规则失败:', error);
+      alert('添加选择器失败，请重试！');
     }
   }
 
