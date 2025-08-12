@@ -118,14 +118,31 @@ class BackgroundManager {
   // 更新预设规则
   async updatePresetRules(existingRules) {
     try {
-      const presetRules = existingRules.filter(rule => rule.type === 'preset');
+      const existingPresetRules = existingRules.filter(rule => rule.type === 'preset');
       const customRules = existingRules.filter(rule => rule.type === 'custom');
       
-      // 合并预设规则（保持最新版本）
-      const updatedRules = [...this.defaultRules, ...customRules];
+      // 智能合并预设规则，保持用户的自定义设置
+      const mergedPresetRules = this.defaultRules.map(defaultRule => {
+        // 查找是否存在相同ID的现有预设规则
+        const existingRule = existingPresetRules.find(rule => rule.id === defaultRule.id);
+        
+        if (existingRule) {
+          // 保持用户的自定义设置，但更新规则内容
+          return {
+            ...defaultRule, // 使用最新的规则内容
+            enabled: existingRule.enabled, // 保持用户的启用/禁用状态
+            updatedAt: Date.now() // 更新时间戳
+          };
+        } else {
+          // 新的预设规则，使用默认设置
+          return defaultRule;
+        }
+      });
+      
+      const updatedRules = [...mergedPresetRules, ...customRules];
       
       await chrome.storage.local.set({ rules: updatedRules });
-      this.log('Preset rules updated');
+      this.log('Preset rules updated with user settings preserved');
     } catch (error) {
       this.error('Failed to update preset rules:', error);
     }
