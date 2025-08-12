@@ -194,6 +194,57 @@ body {
   gap: 8px;
 }
 
+/* 纯净复制开关样式 */
+.clean-copy-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  margin-bottom: 4px;
+}
+
+.clean-copy-toggle .toggle-pre-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.clean-copy-toggle .toggle-info-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 2px;
+}
+
+.clean-copy-toggle .toggle-info-desc {
+  font-size: 12px;
+  color: #666;
+}
+
+/* 迷你开关样式 */
+.toggle-switch.mini {
+  position: relative;
+}
+
+.toggle-switch.mini .toggle-label {
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+}
+
+.toggle-switch.mini .toggle-slider {
+  width: 18px;
+  height: 18px;
+  top: 2px;
+  left: 2px;
+}
+
+.toggle-switch.mini .toggle-input:checked + .toggle-label .toggle-slider {
+  transform: translateX(18px);
+}
+
 /* 元素选择器区域样式 */
 .element-picker-section {
   display: flex;

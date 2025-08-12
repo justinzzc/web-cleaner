@@ -6,7 +6,8 @@ class BackgroundManager {
       enabled: true,
       autoApply: true,
       showNotifications: false,
-      debugMode: true
+      debugMode: true,
+      cleanCopy: false
     };
     
     this.defaultRules = [

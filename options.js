@@ -9,6 +9,7 @@ class OptionsManager {
         autoApply: true,
         showNotifications: false,
         debugMode: false,
+        cleanCopy: false,
       },
     };
     this.currentEditingRule = null;
@@ -141,6 +142,11 @@ class OptionsManager {
       .getElementById("debug-mode")
       .addEventListener("change", (e) =>
         this.updateSetting("debugMode", e.target.checked)
+      );
+    document
+      .getElementById("clean-copy")
+      .addEventListener("change", (e) =>
+        this.updateSetting("cleanCopy", e.target.checked)
       );
 
     // 导入导出相关
@@ -423,6 +429,8 @@ class OptionsManager {
       this.data.settings.showNotifications;
     document.getElementById("debug-mode").checked =
       this.data.settings.debugMode;
+    document.getElementById("clean-copy").checked =
+      this.data.settings.cleanCopy;
     console.log('[Options] 设置界面渲染完成');
   }
 

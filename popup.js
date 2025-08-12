@@ -99,6 +99,14 @@ class PopupManager {
       });
     }
 
+    // 纯净复制开关
+    const cleanCopySwitch = document.getElementById("clean-copy-switch");
+    if (cleanCopySwitch) {
+      cleanCopySwitch.addEventListener("change", (e) => {
+        this.toggleCleanCopy(e.target.checked);
+      });
+    }
+
     // 网站图标加载失败处理
     const siteFavicon = document.getElementById("site-favicon");
     if (siteFavicon) {
@@ -115,6 +123,7 @@ class PopupManager {
     await this.updateStats();
     this.updateButtons();
     this.updateRuleSelector();
+    this.updateCleanCopySwitch();
   }
 
   // 更新主开关状态
@@ -267,6 +276,15 @@ class PopupManager {
     }
   }
 
+  // 更新纯净复制开关状态
+  updateCleanCopySwitch() {
+    const cleanCopySwitch = document.getElementById("clean-copy-switch");
+    if (cleanCopySwitch) {
+      const cleanCopyEnabled = this.settings.settings.cleanCopyEnabled ?? false;
+      cleanCopySwitch.checked = cleanCopyEnabled;
+    }
+  }
+
   // 更新规则选择器
   updateRuleSelector() {
     const ruleSelector = document.getElementById("rule-selector");
@@ -399,6 +417,34 @@ class PopupManager {
       }
     } catch (error) {
       console.error("切换网站白名单失败:", error);
+    }
+  }
+
+  // 切换纯净复制功能
+  async toggleCleanCopy(enabled) {
+    try {
+      // 更新设置
+      const settings = { ...this.settings.settings, cleanCopyEnabled: enabled };
+      await chrome.storage.local.set({ settings });
+      this.settings.settings = settings;
+
+      // 通知content script更新纯净复制状态
+      if (this.currentTab && this.currentTab.id) {
+        try {
+          await chrome.tabs.sendMessage(this.currentTab.id, {
+            type: "CLEAN_COPY_CHANGED",
+            data: { enabled }
+          });
+        } catch (error) {
+          console.warn("无法向content script发送纯净复制状态更新:", error);
+        }
+      }
+
+      console.log(`纯净复制功能已${enabled ? '启用' : '禁用'}`);
+    } catch (error) {
+      console.error("切换纯净复制功能失败:", error);
+      // 恢复开关状态
+      this.updateCleanCopySwitch();
     }
   }
 
