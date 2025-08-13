@@ -6,8 +6,8 @@ class BackgroundManager {
       enabled: true,
       autoApply: true,
       showNotifications: false,
-      debugMode: true,
-      cleanCopy: false
+      debugMode: false,
+      cleanCopy: true
     };
     
     this.defaultRules = [
@@ -22,16 +22,16 @@ class BackgroundManager {
           urlPattern: '*://*.csdn.net/*'
         },
         selectors: [
-          { cssSelector: '.adsbygoogle', action: 'remove' },
-          { cssSelector: '[id*="ad"]', action: 'remove' },
-          { cssSelector: '.ad-wrap', action: 'remove' },
-          { cssSelector: '.recommend-box', action: 'remove' },
-          { cssSelector: '.side-toolbar', action: 'remove' },
-          { cssSelector: '.toolbar-advert', action: 'remove' },
-          { cssSelector: '.csdn-side-toolbar', action: 'remove' },
+          { cssSelector: '.adsbygoogle', action: 'hide' },
+          { cssSelector: '[id*="ad"]', action: 'hide' },
+          { cssSelector: '.ad-wrap', action: 'hide' },
+          { cssSelector: '.recommend-box', action: 'hide' },
+          { cssSelector: '.side-toolbar', action: 'hide' },
+          { cssSelector: '.toolbar-advert', action: 'hide' },
+          { cssSelector: '.csdn-side-toolbar', action: 'hide' },
           { cssSelector: '.blog_container_aside', action: 'hide' },
-          { cssSelector: '.recommend-item-box', action: 'remove' },
-          { cssSelector: '.feed-Sign-weixin', action: 'remove' }
+          { cssSelector: '.recommend-item-box', action: 'hide' },
+          { cssSelector: '.feed-Sign-weixin', action: 'hide' }
         ],
         createdAt: Date.now(),
         updatedAt: Date.now()
@@ -47,10 +47,10 @@ class BackgroundManager {
           urlPattern: '*://*.zhihu.com/*'
         },
         selectors: [
-          { cssSelector: '.AdblockBanner', action: 'remove' },
-          { cssSelector: '.Pc-word', action: 'remove' },
-          { cssSelector: '.Card.PromotionCard', action: 'remove' },
-          { cssSelector: '.RichContent-ad', action: 'remove' },
+          { cssSelector: '.AdblockBanner', action: 'hide' },
+          { cssSelector: '.Pc-word', action: 'hide' },
+          { cssSelector: '.Card.PromotionCard', action: 'hide' },
+          { cssSelector: '.RichContent-ad', action: 'hide' },
           { cssSelector: '.Recommendations-Main', action: 'hide' },
           { cssSelector: '.Question-sideColumn', action: 'hide' }
         ],
@@ -68,11 +68,11 @@ class BackgroundManager {
           urlPattern: '*://*.baidu.com/*'
         },
         selectors: [
-          { cssSelector: '.result-op[tpl="sp_info,sp_info_normal"]', action: 'remove' },
-          { cssSelector: '.result[tpl="sp_info"]', action: 'remove' },
-          { cssSelector: '.ec_wise_ad', action: 'remove' },
+          { cssSelector: '.result-op[tpl="sp_info,sp_info_normal"]', action: 'hide' },
+          { cssSelector: '.result[tpl="sp_info"]', action: 'hide' },
+          { cssSelector: '.ec_wise_ad', action: 'hide' },
           { cssSelector: '#content_right', action: 'hide' },
-          { cssSelector: '.cr-offset', action: 'remove' }
+          { cssSelector: '.cr-offset', action: 'hide' }
         ],
         createdAt: Date.now(),
         updatedAt: Date.now()

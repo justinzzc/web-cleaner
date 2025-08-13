@@ -647,7 +647,9 @@ class OptionsManager {
           )}">
         </div>
       </div>
-      <div class="selector-controls">
+      
+    `;
+    /* <div class="selector-controls">
         <select class="action-select">
           <option value="remove" ${
             action === "remove" ? "selected" : ""
@@ -657,8 +659,7 @@ class OptionsManager {
           }>隐藏</option>
         </select>
         <button type="button" class="remove-selector-btn" data-action="remove-selector">&times;</button>
-      </div>
-    `;
+      </div> */
 
     container.appendChild(selectorItem);
   }
