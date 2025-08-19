@@ -556,14 +556,14 @@ class OptionsManager {
     selectorInputs.forEach((item) => {
       const cssSelector = item.querySelector(".selector-input").value.trim();
       const name = item.querySelector(".selector-name").value.trim();
-      const action = item.querySelector(".action-select").value;
+      // const action = item.querySelector(".action-select").value;
       const enabledCheckbox = item.querySelector(".selector-enabled");
       const enabled = enabledCheckbox ? enabledCheckbox.checked : true;
 
       if (cssSelector) {
         // 验证CSS选择器语法
         if (this.validateCSSSelector(cssSelector)) {
-          const selectorObj = { cssSelector, action, enabled };
+          const selectorObj = { cssSelector, /* action, */ enabled };
           if (name) {
             selectorObj.name = name;
           }

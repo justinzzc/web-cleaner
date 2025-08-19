@@ -257,20 +257,6 @@ body[data-domain*="baidu.com"] .result {
   }
 }
 
-/* 确保重要元素不被误删 */
-main,
-article,
-.content,
-.post,
-.article,
-#content,
-#main,
-.main-content {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-}
-
 /* 防止插件样式被覆盖 */
 .website-cleaner-protected {
   all: initial !important;
